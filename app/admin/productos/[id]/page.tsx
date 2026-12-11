@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth";
 import type { ProductStatus } from "@/lib/supabase/types";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 
@@ -60,8 +61,28 @@ async function deleteProduct(formData: FormData) {
   "use server";
 
   const productId = String(formData.get("product_id"));
-  const supabase = await createClient();
-  await supabase.from("products").delete().eq("id", productId);
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.from("products").delete().eq("id", productId);
+
+  // 23503 = foreign key violation: the product's variants appear on orders.
+  // Archive instead so past orders keep their product references.
+  if (error?.code === "23503") {
+    await supabase
+      .from("products")
+      .update({ status: "archived" })
+      .eq("id", productId);
+    revalidatePath("/");
+    revalidatePath("/productos");
+    revalidatePath("/admin/productos");
+    redirect(
+      `/admin/productos/${productId}?error=${encodeURIComponent("Este producto tiene pedidos, así que se archivó en lugar de eliminarse.")}`,
+    );
+  }
+  if (error) {
+    redirect(
+      `/admin/productos/${productId}?error=${encodeURIComponent(error.message)}`,
+    );
+  }
 
   revalidatePath("/");
   revalidatePath("/productos");

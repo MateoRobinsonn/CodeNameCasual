@@ -1,4 +1,4 @@
-// Hand-written to match supabase/migrations/0001_init.sql. Once the project
+// Hand-written to match supabase/migrations/0001_init.sql and 0003. Once the project
 // is linked, prefer regenerating this with:
 //   npx supabase gen types typescript --linked > lib/supabase/types.ts
 
@@ -20,7 +20,8 @@ export type FulfillmentStatus =
   | "refunded";
 export type NotificationChannel = "email" | "sms";
 export type NotificationRecipient = "buyer" | "seller";
-export type NotificationStatus = "pending" | "sent" | "failed";
+export type NotificationStatus = "pending" | "sending" | "sent" | "failed";
+export type ReservationStatus = "active" | "committed" | "released";
 
 export interface Database {
   public: {
@@ -205,6 +206,8 @@ export interface Database {
           shipping_cost_cop_minor: number;
           status: string;
           tracking_url: string | null;
+          shipped_at: string | null;
+          updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["shipments"]["Row"]> & {
           order_id: string;
@@ -214,7 +217,7 @@ export interface Database {
           {
             foreignKeyName: "shipments_order_id_fkey";
             columns: ["order_id"];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: "orders";
             referencedColumns: ["id"];
           },
@@ -230,6 +233,8 @@ export interface Database {
           status: NotificationStatus;
           sent_at: string | null;
           provider_message_id: string | null;
+          attempts: number;
+          last_error: string | null;
           created_at: string;
         };
         Insert: Partial<
@@ -266,8 +271,104 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["payment_events"]["Row"]>;
         Relationships: [];
       };
+      shipping_rates: {
+        Row: {
+          id: string;
+          department: string;
+          rate_cop_minor: number;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["shipping_rates"]["Row"]> & {
+          department: string;
+          rate_cop_minor: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["shipping_rates"]["Row"]>;
+        Relationships: [];
+      };
+      inventory_reservations: {
+        Row: {
+          id: string;
+          order_id: string;
+          variant_id: string;
+          quantity: number;
+          status: ReservationStatus;
+          expires_at: string;
+          created_at: string;
+          resolved_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "inventory_reservations_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inventory_reservations_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stock_movements: {
+        Row: {
+          id: number;
+          variant_id: string;
+          order_id: string | null;
+          delta: number;
+          stock_after: number;
+          reason: string;
+          actor: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      create_order: {
+        Args: {
+          p_items: { variant_id: string; quantity: number }[];
+          p_buyer: {
+            name: string;
+            phone: string;
+            email: string;
+            department: string;
+            municipality: string;
+            address: string;
+            notes: string;
+          };
+          p_provider: string;
+          p_payment_reference: string;
+          p_reservation_minutes?: number;
+        };
+        Returns: {
+          order_id: string;
+          order_number: string;
+          subtotal_cop_minor: number;
+          shipping_cop_minor: number;
+          total_cop_minor: number;
+        }[];
+      };
+      get_available_stock: {
+        Args: { p_variant_ids: string[] };
+        Returns: { variant_id: string; available: number }[];
+      };
+      commit_order_inventory: {
+        Args: { p_order_id: string };
+        Returns: "committed" | "already_committed" | "insufficient_stock";
+      };
+      release_expired_reservations: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+    };
   };
 }

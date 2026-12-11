@@ -107,13 +107,12 @@ export default function CartPage() {
               <p className="text-xs text-muted-foreground">
                 El costo de envío se calcula en el siguiente paso.
               </p>
-              <button
-                type="button"
-                disabled
-                className="rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground opacity-40"
+              <Link
+                href="/finalizar-compra"
+                className="rounded-full bg-primary px-6 py-3 text-center text-sm font-medium text-primary-foreground hover:opacity-90"
               >
-                Pago próximamente
-              </button>
+                Continuar
+              </Link>
             </div>
           </div>
         )}

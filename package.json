@@ -13,27 +13,30 @@
     "db:reset": "supabase db reset",
     "db:push": "supabase db push",
     "db:seed": "supabase db query --linked --file supabase/seed.sql",
-    "bootstrap-admin": "node --env-file=.env.local scripts/bootstrap-admin.ts"
+    "bootstrap-admin": "node --env-file=.env.local scripts/bootstrap-admin.ts",
+    "test:db": "node tests/db/checkout.test.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.7",
+    "@supabase/supabase-js": "^2",
+    "clsx": "^2",
     "next": "16.3.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "@supabase/supabase-js": "^2",
-    "@supabase/ssr": "^0.7",
-    "zod": "^4",
-    "clsx": "^2",
-    "tailwind-merge": "^3"
+    "server-only": "^0.0.1",
+    "tailwind-merge": "^3",
+    "zod": "^4"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
+    "supabase": "^2",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "supabase": "^2"
+    "typescript": "^5"
   }
 }

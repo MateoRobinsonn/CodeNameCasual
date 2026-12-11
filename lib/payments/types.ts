@@ -20,6 +20,9 @@ export type NormalizedWebhookEvent = {
  * Nothing calling this interface should know which provider is behind it.
  */
 export interface PaymentProvider {
+  /** Stored on payments.provider, e.g. "wompi". */
+  readonly name: string;
+
   /** Returns the URL to send the buyer to for hosted checkout. */
   buildCheckoutUrl(request: CheckoutRequest): string;
 

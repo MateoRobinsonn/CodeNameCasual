@@ -30,19 +30,41 @@ scripts/bootstrap-admin.ts   one-time admin user creation (no public signup)
    (or `npm run db:start` first if you're using the local Supabase stack).
 4. `npm run db:seed` to load sample products.
 5. `npm run bootstrap-admin` to create the single admin user.
-6. `npm run dev` and open http://localhost:3000. Admin panel at `/admin/login`.
+6. Sign in at `/admin/login` and set at least one shipping rate in `/admin/envios`;
+   checkout refuses orders when no rate applies.
+7. `npm run dev` and open http://localhost:3000. Admin panel at `/admin/login`.
 
 Without `.env.local` configured, the storefront still renders (catalog shows
 an empty state) but `/admin` will say Supabase isn't configured.
 
 ## What's built vs. what's next
 
-This scaffold covers step 1 of the AGENTS.md implementation sequence:
-Next.js/Tailwind app, Spanish design system shell, database schema, RLS,
-admin bootstrap, and seed products. Catalog browsing, cart, checkout,
-Wompi webhook wiring, and shipment/notification flows are not implemented
-yet — `lib/payments/` only defines the adapter interface and a Wompi
-implementation it isn't wired into any route.
+Built:
+- Catalog, product pages, persistent cart, admin product editor (steps 1–2).
+- Checkout at `/finalizar-compra`: short Colombian address form, shipping
+  shown before confirming. `create_order()` (migration 0003) recomputes
+  prices, stock and shipping in the database and holds the stock for 30
+  minutes. Concurrent checkouts for the last unit are serialized by row locks.
+- Buyer order page at `/pedido/<número>?t=<token>` (HMAC link, nothing
+  guessable).
+- Admin: orders list/detail (`/admin/pedidos`), guide number entry, manual
+  fulfillment steps (paid → preparing → shipped → delivered), shipping rates
+  (`/admin/envios`). Payment status and totals are read-only for the admin,
+  enforced in the database.
+- Notification plumbing with one-send-per-order deduplication. No email
+  provider is connected yet, so notifications stay "pending" (visible and
+  retryable on the admin order page).
+
+Next (needs outside accounts, see AGENTS.md):
+- Phase 2: Wompi sandbox checkout + verified webhook → mark paid,
+  `commit_order_inventory()`, seller "order paid" email.
+- Phase 3: email provider, WhatsApp number, policy text.
+
+## Tests
+
+`npm run test:db` runs all migrations and the seed in PGlite (in-process
+Postgres, no Docker) and checks checkout, stock holds, expiry, RLS and the
+order guards.
 
 ## Accounts and setup outside this repo
 

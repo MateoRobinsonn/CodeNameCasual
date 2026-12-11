@@ -8,8 +8,12 @@ export default async function AdminDashboardPage() {
   const { count: productCount } = await supabase
     .from("products")
     .select("id", { count: "exact", head: true });
-  const { count: orderCount } = await supabase
+  const { count: toPrepareCount } = await supabase
     .from("orders")
+    .select("id", { count: "exact", head: true })
+    .in("fulfillment_status", ["paid", "preparing"]);
+  const { count: rateCount } = await supabase
+    .from("shipping_rates")
     .select("id", { count: "exact", head: true });
 
   return (
@@ -25,12 +29,22 @@ export default async function AdminDashboardPage() {
             {productCount ?? 0}
           </p>
         </Link>
-        <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-sm text-muted-foreground">Pedidos</p>
+        <Link
+          href="/admin/pedidos"
+          className="rounded-xl border border-border bg-card p-4 hover:border-primary"
+        >
+          <p className="text-sm text-muted-foreground">Pedidos por preparar</p>
           <p className="mt-1 text-2xl text-card-foreground">
-            {orderCount ?? 0}
+            {toPrepareCount ?? 0}
           </p>
-        </div>
+        </Link>
+        <Link
+          href="/admin/envios"
+          className="rounded-xl border border-border bg-card p-4 hover:border-primary"
+        >
+          <p className="text-sm text-muted-foreground">Tarifas de envío</p>
+          <p className="mt-1 text-2xl text-card-foreground">{rateCount ?? 0}</p>
+        </Link>
       </div>
       <Link
         href="/admin/productos/nuevo"
@@ -38,9 +52,12 @@ export default async function AdminDashboardPage() {
       >
         Agregar producto
       </Link>
-      <p className="text-sm text-muted-foreground">
-        Gestión de pedidos llega en la siguiente etapa de construcción.
-      </p>
+      {!rateCount && (
+        <p className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm text-primary">
+          Aún no hay tarifas de envío: la tienda no puede recibir pedidos hasta
+          que configures al menos una en Envíos.
+        </p>
+      )}
     </div>
   );
 }
