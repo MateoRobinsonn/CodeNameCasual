@@ -58,14 +58,14 @@ export default async function OrderStatusPage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-12 sm:py-16">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <p className="text-sm text-muted-foreground">Pedido {order.order_number}</p>
-        <h1 className="mt-1 font-display text-3xl text-foreground">
+        <h1 className="mt-2 font-display text-4xl text-foreground sm:text-5xl">
           {expired ? "Pedido vencido" : FULFILLMENT_LABELS[order.fulfillment_status]}
         </h1>
 
         {awaitingPayment && (
-          <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+          <div className="mt-6 flex flex-col gap-3 rounded-[1.25rem] border border-border bg-card p-5">
             <p className="text-sm text-card-foreground">
               Reservamos tus productos hasta las {formatTime(holdUntil)}.
               Completa el pago antes de esa hora.
@@ -75,7 +75,7 @@ export default async function OrderStatusPage({
             <button
               type="button"
               disabled
-              className="h-14 rounded-full bg-primary px-6 text-base font-medium text-primary-foreground opacity-40"
+              className="h-14 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground opacity-40"
             >
               Pago en línea próximamente
             </button>
@@ -83,14 +83,14 @@ export default async function OrderStatusPage({
         )}
 
         {expired && (
-          <p className="mt-6 rounded-2xl border border-border bg-card p-5 text-sm text-card-foreground">
+          <p className="mt-6 rounded-[1.25rem] border border-border bg-card p-5 text-sm text-card-foreground">
             El tiempo para pagar este pedido terminó y liberamos los productos.
             Puedes hacer un pedido nuevo desde el catálogo.
           </p>
         )}
 
         {order.shipments?.guide_number && (
-          <div className="mt-6 rounded-2xl border border-border bg-card p-5 text-sm">
+          <div className="mt-6 rounded-[1.25rem] border border-border bg-card p-5 text-sm">
             <p className="text-card-foreground">
               Enviado con Inter Rapidísimo · Guía{" "}
               <strong>{order.shipments.guide_number}</strong>
@@ -108,7 +108,7 @@ export default async function OrderStatusPage({
           </div>
         )}
 
-        <section className="mt-6 flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 text-sm">
+        <section className="mt-6 flex flex-col gap-3 rounded-[1.25rem] border border-border bg-card p-5 text-sm">
           <ul className="flex flex-col gap-2">
             {order.order_items.map((item) => (
               <li key={item.id} className="flex justify-between gap-4">

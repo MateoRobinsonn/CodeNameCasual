@@ -1,17 +1,17 @@
-import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
-import { FloatingHearts } from "@/components/floating-hearts";
+import type { Metadata, Viewport } from "next";
+import { Figtree, Fraunces } from "next/font/google";
 import { CartProvider } from "@/components/cart-provider";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
 });
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
+  axes: ["SOFT", "WONK", "opsz"],
 });
 
 export const metadata: Metadata = {
@@ -20,14 +20,20 @@ export const metadata: Metadata = {
     "Lencería y ropa interior para Colombia. Envíos discretos, pago seguro.",
 };
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fdf6f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a0f17" },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${inter.variable} ${playfair.variable} h-full antialiased`}
+      className={`${figtree.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <FloatingHearts />
         <CartProvider>{children}</CartProvider>
       </body>
     </html>

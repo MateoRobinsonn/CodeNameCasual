@@ -22,7 +22,7 @@ export function WhatsAppButton({ message, className }: WhatsAppButtonProps) {
       rel="noopener noreferrer"
       className={
         className ??
-        "inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+        "inline-flex h-12 items-center gap-2 rounded-full border border-foreground/20 px-6 text-sm font-semibold text-foreground transition-colors hover:border-foreground/40 hover:bg-secondary"
       }
     >
       Escríbenos

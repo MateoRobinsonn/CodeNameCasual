@@ -23,8 +23,8 @@ export default async function CheckoutPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:py-16">
-        <h1 className="font-display text-3xl text-foreground">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+        <h1 className="font-display text-4xl text-foreground sm:text-5xl">
           Finalizar compra
         </h1>
         <CheckoutForm rates={rates} />

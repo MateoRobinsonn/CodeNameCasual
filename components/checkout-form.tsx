@@ -38,11 +38,11 @@ export function CheckoutForm({
 
   if (items.length === 0) {
     return (
-      <div className="mt-10 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+      <div className="mt-10 rounded-[1.25rem] bg-muted p-8 text-center">
         <p className="text-sm text-muted-foreground">Tu carrito está vacío.</p>
         <Link
           href="/productos"
-          className="mt-4 inline-block rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+          className="mt-4 inline-flex h-12 items-center rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground hover:opacity-90"
         >
           Ver catálogo
         </Link>
@@ -66,7 +66,7 @@ export function CheckoutForm({
       <input type="hidden" name="items" value={itemsPayload} />
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg text-foreground">Tus datos</h2>
+        <h2 className="font-display text-2xl text-foreground">Tus datos</h2>
         <Field label="Nombre completo" error={errors.name}>
           <input
             name="name"
@@ -101,7 +101,7 @@ export function CheckoutForm({
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg text-foreground">Dirección de envío</h2>
+        <h2 className="font-display text-2xl text-foreground">Dirección de envío</h2>
         <Field label="Departamento" error={errors.department}>
           <select
             name="department"
@@ -150,8 +150,8 @@ export function CheckoutForm({
         </Field>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
-        <h2 className="text-lg text-card-foreground">Resumen</h2>
+      <section className="flex flex-col gap-3 rounded-[1.25rem] border border-border bg-card p-5">
+        <h2 className="font-display text-2xl text-card-foreground">Resumen</h2>
         <ul className="flex flex-col gap-2 text-sm">
           {items.map((item) => (
             <li
@@ -211,7 +211,7 @@ export function CheckoutForm({
           type="checkbox"
           required
           defaultChecked={values.accept === "on"}
-          className="mt-1 h-5 w-5"
+          className="mt-0.5 h-5 w-5 accent-primary"
         />
         <span>
           Acepto los{" "}
@@ -239,7 +239,7 @@ export function CheckoutForm({
       <button
         type="submit"
         disabled={pending || noRate}
-        className="h-14 rounded-full bg-primary px-6 text-base font-medium text-primary-foreground hover:opacity-90 disabled:opacity-40"
+        className="h-14 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground shadow-[0_14px_30px_-14px_var(--primary)] hover:opacity-90 disabled:opacity-40 disabled:shadow-none"
       >
         {pending ? "Creando pedido…" : "Confirmar pedido"}
       </button>
@@ -258,7 +258,7 @@ function Field({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-sm text-foreground">{label}</span>
+      <span className="text-sm font-medium text-foreground">{label}</span>
       {children}
       {error && <span className="text-sm text-primary">{error}</span>}
     </label>

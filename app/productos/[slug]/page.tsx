@@ -19,15 +19,15 @@ export default async function ProductPage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-12 sm:py-16">
-        <div className="grid gap-10 sm:grid-cols-2">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-14">
+        <div className="grid gap-8 md:grid-cols-[1.1fr_0.9fr] md:gap-14">
           <div className="flex flex-col gap-3">
-            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-secondary">
+            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[1.5rem] bg-secondary">
               <ProductImage
                 src={mainImage ? productImageUrl(mainImage.path) : null}
                 alt={mainImage?.alt_text || product.name}
                 fill
-                sizes="(min-width: 640px) 45vw, 100vw"
+                sizes="(min-width: 768px) 50vw, 100vw"
                 className="object-cover"
                 priority
               />
@@ -37,7 +37,7 @@ export default async function ProductPage({
                 {product.product_images.slice(1).map((image) => (
                   <div
                     key={image.path}
-                    className="relative aspect-square overflow-hidden rounded-lg bg-secondary"
+                    className="relative aspect-square overflow-hidden rounded-xl bg-secondary"
                   >
                     <ProductImage
                       src={productImageUrl(image.path)}
@@ -52,18 +52,18 @@ export default async function ProductPage({
             )}
           </div>
 
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6 md:sticky md:top-28 md:self-start">
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {product.category}
               </p>
-              <h1 className="mt-1 font-display text-3xl text-foreground">
+              <h1 className="mt-2 font-display text-4xl leading-tight text-foreground sm:text-5xl">
                 {product.name}
               </h1>
             </div>
 
             {product.description && (
-              <p className="text-sm leading-relaxed text-muted-foreground">
+              <p className="max-w-prose leading-relaxed text-muted-foreground">
                 {product.description}
               </p>
             )}

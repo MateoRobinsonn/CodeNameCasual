@@ -29,11 +29,14 @@ export function ProductImage({ src, alt, className, ...rest }: ProductImageProps
 
 function ImagePlaceholder({ className }: { className?: string }) {
   return (
-    <div className={`flex h-full w-full items-center justify-center ${className ?? ""}`}>
+    <div
+      className={`flex h-full w-full items-center justify-center bg-gradient-to-b from-secondary to-muted ${className ?? ""}`}
+    >
       <svg
         viewBox="0 0 48 48"
         fill="none"
-        className="h-10 w-10 text-muted-foreground/40"
+        aria-hidden="true"
+        className="h-10 w-10 text-muted-foreground/50"
       >
         <path
           d="M24 6c-3.3 0-6 2.7-6 6h12c0-3.3-2.7-6-6-6Z"
