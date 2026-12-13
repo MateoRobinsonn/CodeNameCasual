@@ -1,11 +1,21 @@
 import { randomUUID } from "node:crypto";
-import type { ReactNode } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { productImagePath, validateProductImage } from "@/lib/product-images";
 import type { ProductStatus } from "@/lib/supabase/types";
 import { slugify } from "@/lib/utils";
+import { PhotoPicker } from "@/components/admin/photo-picker";
+import {
+  Field,
+  Notice,
+  PageHeader,
+  Section,
+  inputClass,
+  primaryButtonClass,
+  textareaClass,
+} from "@/components/admin/ui";
 
 async function createProduct(formData: FormData) {
   "use server";
@@ -118,125 +128,77 @@ export default async function NewProductPage({
   const error = typeof params.error === "string" ? params.error : null;
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="font-display text-2xl text-foreground">
-        Nuevo producto
-      </h1>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div>
+        <Link href="/admin/productos" className="text-base text-muted-foreground hover:text-foreground">
+          ← Volver a productos
+        </Link>
+        <div className="mt-3">
+          <PageHeader
+            title="Agregar producto"
+            description="Llena estos tres pasos y toca “Guardar producto”. Después podrás agregar más fotos y tallas."
+          />
+        </div>
+      </div>
 
-      {error && (
-        <p className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm text-primary">
-          {error}
-        </p>
-      )}
+      <Notice error={error} />
 
       <form action={createProduct} className="flex flex-col gap-5">
-        <Field label="Nombre">
-          <input
-            name="name"
-            required
-            className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
-          />
-        </Field>
-
-        <Field label="Categoría">
-          <input
-            name="category"
-            required
-            placeholder="Conjuntos, Bodies, Pijamas..."
-            className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
-          />
-        </Field>
-
-        <Field label="Descripción">
-          <textarea
-            name="description"
-            rows={3}
-            className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
-          />
-        </Field>
-
-        <Field label="Estado">
-          <select
-            name="status"
-            defaultValue="published"
-            className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
-          >
-            <option value="published">Publicado</option>
-            <option value="draft">Borrador</option>
-          </select>
-        </Field>
-
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Talla">
-            <input
-              name="size"
-              required
-              placeholder="S, M, L"
-              className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
-            />
-          </Field>
-          <Field label="Color">
-            <input
-              name="color"
-              required
-              className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
-            />
-          </Field>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Precio (COP)">
-            <input
-              name="price"
-              type="number"
-              min={0}
-              required
-              placeholder="89000"
-              className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
-            />
-          </Field>
-          <Field label="Stock">
-            <input
-              name="stock"
-              type="number"
-              min={0}
-              defaultValue={0}
-              className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
-            />
-          </Field>
-        </div>
-
-        <Field label="Imagen (opcional)">
-          <input
-            name="image"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="text-sm text-muted-foreground"
-          />
-        </Field>
-
-        <button
-          type="submit"
-          className="mt-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+        <Section
+          title="1. Foto"
+          description="La primera foto es la que se ve en la tienda. Puedes agregarla ahora o después."
         >
-          Crear producto
+          <PhotoPicker />
+        </Section>
+
+        <Section title="2. Datos del producto">
+          <div className="flex flex-col gap-5">
+            <Field label="Nombre" hint="Así lo verán las clientas. Ejemplo: Conjunto encaje rosa.">
+              <input name="name" required className={inputClass} />
+            </Field>
+            <Field label="Categoría" hint="Ejemplo: Conjuntos, Bodies, Pijamas.">
+              <input name="category" required className={inputClass} />
+            </Field>
+            <Field label="Descripción (opcional)" hint="Tela, cómo queda, cómo lavarlo.">
+              <textarea name="description" rows={4} className={textareaClass} />
+            </Field>
+            <Field label="¿Mostrar en la tienda?">
+              <select name="status" defaultValue="published" className={inputClass}>
+                <option value="published">Sí, mostrarlo ya</option>
+                <option value="draft">No, guardarlo como borrador</option>
+              </select>
+            </Field>
+          </div>
+        </Section>
+
+        <Section title="3. Talla, color y precio">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Talla" hint="Ejemplo: S, M, L o Única.">
+              <input name="size" required className={inputClass} />
+            </Field>
+            <Field label="Color">
+              <input name="color" required className={inputClass} />
+            </Field>
+            <Field label="Precio en pesos" hint="Sin puntos. Ejemplo: 89000.">
+              <input name="price" type="number" inputMode="numeric" min={1} required className={inputClass} />
+            </Field>
+            <Field label="Unidades disponibles">
+              <input
+                name="stock"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                defaultValue={0}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+        </Section>
+
+        <button type="submit" className={`${primaryButtonClass} w-full sm:w-auto sm:self-end`}>
+          Guardar producto
         </button>
       </form>
     </div>
-  );
-}
-
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm text-foreground">{label}</span>
-      {children}
-    </label>
   );
 }
