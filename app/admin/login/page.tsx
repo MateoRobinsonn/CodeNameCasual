@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { Field, Notice, inputClass, primaryButtonClass } from "@/components/admin/ui";
 
 /**
  * Only same-site admin paths are allowed after sign-in, so a crafted
@@ -21,7 +22,12 @@ async function signIn(formData: FormData) {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
-    redirect(`/admin/login?error=${encodeURIComponent(error.message)}`);
+    // Supabase's messages are in English; the seller only needs to know it didn't work.
+    const message =
+      error.code === "invalid_credentials"
+        ? "El correo o la contraseña no coinciden. Revísalos e intenta de nuevo."
+        : "No se pudo entrar. Intenta de nuevo en un momento.";
+    redirect(`/admin/login?error=${encodeURIComponent(message)}`);
   }
 
   redirect(next);
@@ -35,56 +41,35 @@ export default async function AdminLoginPage({
   const error = typeof params.error === "string" ? params.error : null;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
-      <h1 className="font-display text-2xl text-foreground">
-        Acceso administrador
-      </h1>
-      <p className="mt-1 text-sm text-muted-foreground">
+    <div className="mx-auto flex max-w-md flex-col py-8">
+      <h1 className="font-display text-3xl text-foreground">Entrar al panel</h1>
+      <p className="mt-2 text-base text-muted-foreground">
         Solo la cuenta de la tienda tiene acceso. Si olvidaste tu contraseña,
-        restablécela desde el panel de Supabase.
+        pide que te la restablezcan.
       </p>
 
-      {error && (
-        <p className="mt-4 rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">
-          {error}
-        </p>
-      )}
+      <div className="mt-6">
+        <Notice error={error} />
+      </div>
 
-      <form action={signIn} className="mt-6 flex flex-col gap-4">
+      <form action={signIn} className="mt-6 flex flex-col gap-5">
         <input type="hidden" name="next" value={next} />
-        <div className="flex flex-col gap-1">
-          <label htmlFor="email" className="text-sm text-foreground">
-            Correo
-          </label>
+        <Field label="Correo">
+          <input name="email" type="email" required autoComplete="email" className={inputClass} />
+        </Field>
+        <Field label="Contraseña">
           <input
-            id="email"
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            className="rounded-md border border-border bg-card px-3 py-2 text-sm text-card-foreground"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="password" className="text-sm text-foreground">
-            Contraseña
-          </label>
-          <input
-            id="password"
             name="password"
             type="password"
             required
             autoComplete="current-password"
-            className="rounded-md border border-border bg-card px-3 py-2 text-sm text-card-foreground"
+            className={inputClass}
           />
-        </div>
-        <button
-          type="submit"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-        >
+        </Field>
+        <button type="submit" className={primaryButtonClass}>
           Entrar
         </button>
       </form>
-    </main>
+    </div>
   );
 }

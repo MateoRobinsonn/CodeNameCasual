@@ -1,8 +1,17 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { ADMIN_TRANSITIONS, FULFILLMENT_LABELS, PAYMENT_LABELS } from "@/lib/orders/status";
+import { ADMIN_TRANSITIONS, PAYMENT_LABELS, describeOrderStatus } from "@/lib/orders/status";
+import {
+  Badge,
+  Field,
+  Notice,
+  PageHeader,
+  Section,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "@/components/admin/ui";
 import { formatCop } from "@/lib/utils";
 import { advanceOrder, retryNotification, saveShipment } from "./actions";
 
@@ -57,96 +66,30 @@ export default async function AdminOrderPage({
       ? ADMIN_TRANSITIONS[order.fulfillment_status] ?? []
       : [];
 
+  const status = describeOrderStatus(order.fulfillment_status, order.payment_status);
+  const needsGuide = nextSteps.includes("shipped") && !shipment?.guide_number;
+
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <Link href="/admin/pedidos" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Pedidos
+        <Link href="/admin/pedidos" className="text-base text-muted-foreground hover:text-foreground">
+          ← Volver a pedidos
         </Link>
-        <h1 className="mt-2 font-display text-2xl text-foreground">
-          {order.order_number}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {formatDateTime(order.created_at)} · {FULFILLMENT_LABELS[order.fulfillment_status]} · Pago{" "}
-          {PAYMENT_LABELS[order.payment_status].toLowerCase()}
-        </p>
+        <div className="mt-3">
+          <PageHeader
+            title={order.buyer_name}
+            description={`Pedido ${order.order_number} · ${formatDateTime(order.created_at)}`}
+          />
+        </div>
       </div>
 
-      {error && (
-        <p className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm text-primary">
-          {error}
-        </p>
-      )}
-      {ok && (
-        <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-card-foreground">
-          {ok}
-        </p>
-      )}
+      <Notice error={error} ok={ok} />
 
-      <Card title="Productos">
-        <ul className="flex flex-col gap-2 text-sm">
-          {order.order_items.map((item) => (
-            <li key={item.id} className="flex justify-between gap-4">
-              <span>
-                {item.quantity} × {item.product_name}{" "}
-                <span className="text-muted-foreground">
-                  ({item.size} · {item.color} · {item.sku})
-                </span>
-              </span>
-              <span>{formatCop(item.price_cop_minor * item.quantity)}</span>
-            </li>
-          ))}
-        </ul>
-        <dl className="mt-3 flex flex-col gap-1 border-t border-border pt-3 text-sm">
-          <Row label="Subtotal" value={formatCop(order.subtotal_cop_minor)} />
-          <Row label="Envío cobrado" value={formatCop(order.shipping_cop_minor)} />
-          <Row label="Total" value={formatCop(order.total_cop_minor)} />
-        </dl>
-      </Card>
-
-      <Card title="Clienta y dirección">
-        <dl className="flex flex-col gap-1 text-sm">
-          <Row label="Nombre" value={order.buyer_name} />
-          <Row label="Celular" value={order.buyer_phone} />
-          <Row label="Correo" value={order.buyer_email} />
-          <Row label="Dirección" value={order.buyer_address} />
-          <Row label="Municipio" value={`${order.buyer_municipality}, ${order.buyer_department}`} />
-          {order.buyer_notes && <Row label="Indicaciones" value={order.buyer_notes} />}
-        </dl>
-      </Card>
-
-      <Card title="Envío (Inter Rapidísimo)">
-        <form action={saveShipment} className="flex flex-col gap-3">
-          <input type="hidden" name="order_id" value={order.id} />
-          <Input label="Número de guía" name="guide_number" defaultValue={shipment?.guide_number ?? ""} required />
-          <Input
-            label="Enlace de rastreo (opcional)"
-            name="tracking_url"
-            defaultValue={shipment?.tracking_url ?? ""}
-            placeholder="https://"
-          />
-          <Input
-            label="Lo que pagaste a la transportadora, en pesos (opcional)"
-            name="carrier_cost"
-            inputMode="numeric"
-            defaultValue={
-              shipment?.shipping_cost_cop_minor
-                ? String(Math.round(shipment.shipping_cost_cop_minor / 100))
-                : ""
-            }
-          />
-          <button
-            type="submit"
-            className="self-start rounded-full border border-border px-5 py-2.5 text-sm text-foreground hover:bg-secondary"
-          >
-            Guardar guía
-          </button>
-        </form>
-      </Card>
-
-      <Card title="Estado del pedido">
-        {nextSteps.length > 0 ? (
-          <div className="flex flex-wrap gap-3">
+      <Section title="Qué hacer ahora">
+        <Badge tone={status.tone}>{status.label}</Badge>
+        <p className="mt-3 text-base text-card-foreground">{status.help}</p>
+        {nextSteps.length > 0 && (
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
             {nextSteps.map((to) => (
               <form key={to} action={advanceOrder}>
                 <input type="hidden" name="order_id" value={order.id} />
@@ -154,43 +97,121 @@ export default async function AdminOrderPage({
                 <button
                   type="submit"
                   disabled={to === "shipped" && !shipment?.guide_number}
-                  className="rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-40"
+                  className={`${primaryButtonClass} w-full sm:w-auto`}
                 >
                   {NEXT_STEP_LABEL[to]}
                 </button>
               </form>
             ))}
           </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {order.payment_status === "approved"
-              ? "No hay más pasos para este pedido."
-              : "Este pedido no tiene un pago aprobado. No lo prepares ni lo envíes."}
+        )}
+        {needsGuide && (
+          <p className="mt-3 text-base text-muted-foreground">
+            Para marcarlo como enviado, primero guarda el número de guía más abajo.
           </p>
         )}
-        {nextSteps.includes("shipped") && !shipment?.guide_number && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Guarda el número de guía para poder marcarlo como enviado.
-          </p>
-        )}
-      </Card>
+      </Section>
 
-      <Card title="Pago">
-        {order.payments.map((p) => (
-          <dl key={p.provider_reference} className="flex flex-col gap-1 text-sm">
-            <Row label="Proveedor" value={p.provider} />
-            <Row label="Referencia" value={p.provider_reference} />
-            <Row label="Estado" value={PAYMENT_LABELS[p.status]} />
-            <Row label="Monto" value={formatCop(p.amount_cop_minor)} />
-          </dl>
-        ))}
-      </Card>
+      <Section title="Productos">
+        <ul className="flex flex-col gap-3">
+          {order.order_items.map((item) => (
+            <li key={item.id} className="flex justify-between gap-4 text-base">
+              <span>
+                <span className="font-medium">
+                  {item.quantity} × {item.product_name}
+                </span>
+                <span className="block text-muted-foreground">
+                  Talla {item.size} · {item.color} · {item.sku}
+                </span>
+              </span>
+              <span className="shrink-0">{formatCop(item.price_cop_minor * item.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-base">
+          <Row label="Productos" value={formatCop(order.subtotal_cop_minor)} />
+          <Row label="Envío cobrado" value={formatCop(order.shipping_cop_minor)} />
+          <Row label="Total pagado" value={formatCop(order.total_cop_minor)} strong />
+        </dl>
+      </Section>
+
+      <Section title="Datos de envío de la clienta">
+        <dl className="flex flex-col gap-3 text-base">
+          <Row label="Nombre" value={order.buyer_name} />
+          <Row label="Celular" value={order.buyer_phone} />
+          <Row label="Correo" value={order.buyer_email} />
+          <Row label="Dirección" value={order.buyer_address} />
+          <Row label="Municipio" value={`${order.buyer_municipality}, ${order.buyer_department}`} />
+          {order.buyer_notes && <Row label="Indicaciones" value={order.buyer_notes} />}
+        </dl>
+      </Section>
+
+      <Section
+        title="Guía de Inter Rapidísimo"
+        description="Después de entregar el paquete, escribe aquí el número de guía que te dieron."
+      >
+        <form action={saveShipment} className="flex flex-col gap-5">
+          <input type="hidden" name="order_id" value={order.id} />
+          <Field label="Número de guía">
+            <input
+              name="guide_number"
+              defaultValue={shipment?.guide_number ?? ""}
+              required
+              className={inputClass}
+            />
+          </Field>
+          <Field
+            label="Enlace de rastreo (opcional)"
+            hint="Si lo dejas vacío, usamos el rastreo de Inter Rapidísimo."
+          >
+            <input
+              name="tracking_url"
+              defaultValue={shipment?.tracking_url ?? ""}
+              placeholder="https://"
+              className={inputClass}
+            />
+          </Field>
+          <Field
+            label="Lo que pagaste por el envío (opcional)"
+            hint="En pesos, sin puntos. Solo lo ves tú."
+          >
+            <input
+              name="carrier_cost"
+              inputMode="numeric"
+              defaultValue={
+                shipment?.shipping_cost_cop_minor
+                  ? String(Math.round(shipment.shipping_cost_cop_minor / 100))
+                  : ""
+              }
+              className={inputClass}
+            />
+          </Field>
+          <button type="submit" className={`${secondaryButtonClass} sm:self-start`}>
+            Guardar guía
+          </button>
+        </form>
+      </Section>
+
+      <Section title="Pago">
+        {order.payments.length > 0 ? (
+          order.payments.map((p) => (
+            <dl key={p.provider_reference} className="flex flex-col gap-3 text-base">
+              <Row label="Estado" value={PAYMENT_LABELS[p.status]} />
+              <Row label="Monto" value={formatCop(p.amount_cop_minor)} />
+              <Row label="Proveedor" value={p.provider} />
+              <Row label="Referencia" value={p.provider_reference} />
+            </dl>
+          ))
+        ) : (
+          <p className="text-base text-muted-foreground">Aún no hay información de pago.</p>
+        )}
+      </Section>
 
       {order.notifications.length > 0 && (
-        <Card title="Correos">
-          <ul className="flex flex-col gap-3 text-sm">
+        <Section title="Correos">
+          <ul className="flex flex-col gap-4">
             {order.notifications.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2">
+              <li key={n.id} className="flex flex-wrap items-center justify-between gap-3 text-base">
                 <div>
                   <p>{TEMPLATE_LABEL[n.template] ?? n.template}</p>
                   <p className="text-muted-foreground">
@@ -203,10 +224,7 @@ export default async function AdminOrderPage({
                   <form action={retryNotification}>
                     <input type="hidden" name="order_id" value={order.id} />
                     <input type="hidden" name="notification_id" value={n.id} />
-                    <button
-                      type="submit"
-                      className="rounded-full border border-border px-4 py-2 text-xs hover:bg-secondary"
-                    >
+                    <button type="submit" className={secondaryButtonClass}>
                       Reintentar
                     </button>
                   </form>
@@ -214,41 +232,17 @@ export default async function AdminOrderPage({
               </li>
             ))}
           </ul>
-        </Card>
+        </Section>
       )}
     </div>
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rounded-xl border border-border bg-card p-4">
-      <h2 className="mb-3 text-sm font-medium text-card-foreground">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex justify-between gap-4">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right text-card-foreground">{value}</dd>
+      <dd className={`text-right text-card-foreground ${strong ? "font-semibold" : ""}`}>{value}</dd>
     </div>
-  );
-}
-
-function Input({
-  label,
-  ...props
-}: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <label className="flex flex-col gap-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <input
-        {...props}
-        className="h-11 rounded-lg border border-border bg-background px-3 text-sm"
-      />
-    </label>
   );
 }

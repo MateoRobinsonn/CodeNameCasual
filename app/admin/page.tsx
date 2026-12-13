@@ -1,63 +1,151 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader, primaryButtonClass, secondaryButtonClass } from "@/components/admin/ui";
+import { cn } from "@/lib/utils";
 
 export default async function AdminDashboardPage() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
 
   const supabase = await createClient();
-  const { count: productCount } = await supabase
-    .from("products")
-    .select("id", { count: "exact", head: true });
-  const { count: toPrepareCount } = await supabase
-    .from("orders")
-    .select("id", { count: "exact", head: true })
-    .in("fulfillment_status", ["paid", "preparing"]);
-  const { count: rateCount } = await supabase
-    .from("shipping_rates")
-    .select("id", { count: "exact", head: true });
+  const [toPrepare, awaitingPayment, products, rates] = await Promise.all([
+    supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .in("fulfillment_status", ["paid", "preparing"]),
+    supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("fulfillment_status", "awaiting_payment")
+      .eq("payment_status", "pending"),
+    supabase.from("products").select("id, status, product_images(id)"),
+    supabase.from("shipping_rates").select("id", { count: "exact", head: true }),
+  ]);
+
+  const toPrepareCount = toPrepare.count ?? 0;
+  const awaitingCount = awaitingPayment.count ?? 0;
+  const productList = products.data ?? [];
+  const withoutPhoto = productList.filter(
+    (p) => p.status !== "archived" && p.product_images.length === 0,
+  ).length;
+  const rateCount = rates.count ?? 0;
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-2xl text-foreground">Bienvenida</h1>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <Link
+    <div className="space-y-8">
+      <PageHeader
+        title="Hola"
+        description="Aquí ves lo que necesita tu atención hoy."
+      />
+
+      {rateCount === 0 && (
+        <Alert href="/admin/envios" linkLabel="Configurar envíos">
+          Aún no hay tarifas de envío, así que la tienda no puede recibir
+          pedidos. Agrega al menos una en Envíos.
+        </Alert>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <StatCard
+          href="/admin/pedidos?estado=por-preparar"
+          count={toPrepareCount}
+          label={toPrepareCount === 1 ? "pedido por preparar" : "pedidos por preparar"}
+          help={
+            toPrepareCount > 0
+              ? "Ya están pagados. Empácalos y llévalos a Inter Rapidísimo."
+              : "No hay pedidos pagados pendientes."
+          }
+          highlight={toPrepareCount > 0}
+        />
+        <StatCard
+          href="/admin/pedidos?estado=esperando-pago"
+          count={awaitingCount}
+          label={awaitingCount === 1 ? "pedido esperando pago" : "pedidos esperando pago"}
+          help="La clienta aún no termina de pagar. No tienes que hacer nada."
+        />
+        <StatCard
           href="/admin/productos"
-          className="rounded-xl border border-border bg-card p-4 hover:border-primary"
-        >
-          <p className="text-sm text-muted-foreground">Productos</p>
-          <p className="mt-1 text-2xl text-card-foreground">
-            {productCount ?? 0}
-          </p>
-        </Link>
-        <Link
-          href="/admin/pedidos"
-          className="rounded-xl border border-border bg-card p-4 hover:border-primary"
-        >
-          <p className="text-sm text-muted-foreground">Pedidos por preparar</p>
-          <p className="mt-1 text-2xl text-card-foreground">
-            {toPrepareCount ?? 0}
-          </p>
-        </Link>
-        <Link
+          count={productList.length}
+          label={productList.length === 1 ? "producto" : "productos"}
+          help={
+            withoutPhoto > 0
+              ? `${withoutPhoto} sin foto. Las clientas compran más cuando ven la prenda.`
+              : "Todos tienen foto."
+          }
+        />
+        <StatCard
           href="/admin/envios"
-          className="rounded-xl border border-border bg-card p-4 hover:border-primary"
-        >
-          <p className="text-sm text-muted-foreground">Tarifas de envío</p>
-          <p className="mt-1 text-2xl text-card-foreground">{rateCount ?? 0}</p>
+          count={rateCount}
+          label={rateCount === 1 ? "tarifa de envío" : "tarifas de envío"}
+          help="Lo que se cobra por el envío según el departamento."
+        />
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Link href="/admin/productos/nuevo" className={primaryButtonClass}>
+          Agregar producto
+        </Link>
+        <Link href="/admin/pedidos" className={secondaryButtonClass}>
+          Ver todos los pedidos
         </Link>
       </div>
-      <Link
-        href="/admin/productos/nuevo"
-        className="inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
-      >
-        Agregar producto
-      </Link>
-      {!rateCount && (
-        <p className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm text-primary">
-          Aún no hay tarifas de envío: la tienda no puede recibir pedidos hasta
-          que configures al menos una en Envíos.
-        </p>
+    </div>
+  );
+}
+
+function StatCard({
+  href,
+  count,
+  label,
+  help,
+  highlight = false,
+}: {
+  href: string;
+  count: number;
+  label: string;
+  help: string;
+  highlight?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "block rounded-[1.25rem] border p-5 transition-colors",
+        highlight
+          ? "border-primary bg-primary text-primary-foreground hover:opacity-95"
+          : "border-border bg-card text-card-foreground hover:border-primary",
       )}
+    >
+      <p className="flex items-baseline gap-2">
+        <span className="font-display text-4xl">{count}</span>
+        <span className="text-lg font-medium">{label}</span>
+      </p>
+      <p
+        className={cn(
+          "mt-2 text-base",
+          highlight ? "text-primary-foreground/90" : "text-muted-foreground",
+        )}
+      >
+        {help}
+      </p>
+    </Link>
+  );
+}
+
+function Alert({
+  href,
+  linkLabel,
+  children,
+}: {
+  href: string;
+  linkLabel: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-[1.25rem] border border-primary/40 bg-primary/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-base text-foreground">{children}</p>
+      <Link href={href} className={cn(primaryButtonClass, "shrink-0")}>
+        {linkLabel}
+      </Link>
     </div>
   );
 }

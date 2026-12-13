@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminBottomNav, AdminTopNav } from "@/components/admin/admin-nav";
 import { createClient } from "@/lib/supabase/server";
 
 async function signOut() {
@@ -13,10 +14,10 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <h1 className="font-display text-xl text-foreground">
+        <h1 className="font-display text-2xl text-foreground">
           Supabase no está configurado
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-base text-muted-foreground">
           Agrega las variables de <code>.env.local</code> descritas en{" "}
           <code>.env.example</code> y corre las migraciones antes de usar el
           panel.
@@ -31,33 +32,21 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   } = await supabase.auth.getUser();
 
   return (
-    <div className="min-h-screen bg-muted">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <div className="flex items-center gap-5">
-            <Link href="/admin" className="font-display text-lg text-foreground">
-              Panel
+    <div className="min-h-screen bg-background text-base">
+      <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
+          <div className="flex items-center gap-6">
+            <Link href="/admin" className="font-display text-xl text-foreground">
+              Íntimo y Casual
             </Link>
-            {user && (
-              <nav className="flex gap-4 text-sm text-muted-foreground">
-                <Link href="/admin/pedidos" className="hover:text-foreground">
-                  Pedidos
-                </Link>
-                <Link href="/admin/productos" className="hover:text-foreground">
-                  Productos
-                </Link>
-                <Link href="/admin/envios" className="hover:text-foreground">
-                  Envíos
-                </Link>
-              </nav>
-            )}
+            {user && <AdminTopNav />}
           </div>
           {user && (
-            <form action={signOut} className="flex items-center gap-3 text-sm">
-              <span className="hidden text-muted-foreground sm:inline">{user.email}</span>
+            <form action={signOut} className="flex items-center gap-3">
+              <span className="hidden text-sm text-muted-foreground lg:inline">{user.email}</span>
               <button
                 type="submit"
-                className="rounded-md border border-border px-3 py-1 text-foreground hover:bg-secondary"
+                className="h-11 rounded-full border border-border px-4 text-base text-foreground hover:bg-secondary"
               >
                 Salir
               </button>
@@ -65,7 +54,10 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           )}
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+      <main className={user ? "mx-auto max-w-5xl px-4 pt-6 pb-28 md:pb-12" : "mx-auto max-w-5xl px-4 py-8"}>
+        {children}
+      </main>
+      {user && <AdminBottomNav />}
     </div>
   );
 }

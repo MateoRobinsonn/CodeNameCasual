@@ -39,3 +39,65 @@ export function canAdminTransition(
 ) {
   return ADMIN_TRANSITIONS[from]?.includes(to) ?? false;
 }
+
+export type StatusTone = "action" | "waiting" | "done" | "off";
+
+/**
+ * What the seller sees for an order: one label, a colour tone and a
+ * plain-language "what does this mean / what do I do" line. Display only;
+ * the rules for moving between states live in ADMIN_TRANSITIONS and the
+ * database.
+ */
+export function describeOrderStatus(
+  fulfillment: FulfillmentStatus,
+  payment: PaymentStatus,
+): { label: string; tone: StatusTone; help: string } {
+  if (fulfillment === "awaiting_payment") {
+    if (payment === "pending") {
+      return {
+        label: "Esperando pago",
+        tone: "waiting",
+        help:
+          "La clienta llegó a la página de pago, pero el pago todavía no se ha confirmado. " +
+          "Los productos quedan apartados para ella 30 minutos. No tienes que hacer nada: " +
+          "si paga, el pedido pasa solo a “Pagado”; si no, se cancela solo y el producto vuelve al inventario.",
+      };
+    }
+    return {
+      label: `Pago ${PAYMENT_LABELS[payment].toLowerCase()}`,
+      tone: "off",
+      help: "El pago no se completó. No prepares ni envíes este pedido.",
+    };
+  }
+
+  switch (fulfillment) {
+    case "paid":
+      return {
+        label: "Pagado: por preparar",
+        tone: "action",
+        help: "El pago está confirmado. Empaca el pedido y llévalo a Inter Rapidísimo.",
+      };
+    case "preparing":
+      return {
+        label: "En preparación",
+        tone: "action",
+        help: "Cuando lo entregues a Inter Rapidísimo, guarda el número de guía y márcalo como enviado.",
+      };
+    case "shipped":
+      return {
+        label: "Enviado",
+        tone: "done",
+        help: "Va en camino. Márcalo como entregado cuando la clienta lo reciba.",
+      };
+    case "delivered":
+      return { label: "Entregado", tone: "done", help: "Pedido terminado. No hay nada más que hacer." };
+    case "canceled":
+      return {
+        label: "Cancelado",
+        tone: "off",
+        help: "Este pedido se canceló (por ejemplo, la clienta no pagó a tiempo). No lo envíes.",
+      };
+    case "refunded":
+      return { label: "Reembolsado", tone: "off", help: "Se le devolvió el dinero a la clienta. No lo envíes." };
+  }
+}
