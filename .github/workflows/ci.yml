@@ -17,7 +17,11 @@ concurrency:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    # Pinned rather than ubuntu-latest: Playwright supports 24.04, and the
+    # 26.04 image ships an apt source (packages.microsoft.com) that returns
+    # 403, which breaks `playwright install --with-deps`. Move up once
+    # Playwright lists 26.04 as supported and the image is fixed.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
