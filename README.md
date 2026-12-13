@@ -43,11 +43,3 @@ admin bootstrap, and seed products. Catalog browsing, cart, checkout,
 Wompi webhook wiring, and shipment/notification flows are not implemented
 yet — `lib/payments/` only defines the adapter interface and a Wompi
 implementation it isn't wired into any route.
-
-## Accounts and setup outside this repo
-
-Creating third-party accounts, verifying a merchant identity, and entering
-production secrets isn't something that can be done from the repo. Create a
-Supabase project, a Wompi merchant account, and a hosting project (Vercel or
-similar), then fill in `.env.local` / the host's environment variables
-accordingly.
