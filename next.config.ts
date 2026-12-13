@@ -21,33 +21,35 @@ const supabaseProjectRef = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
   : undefined;
 
-// Baseline browser hardening for every response. A full script CSP needs
-// nonces for Next's inline scripts (see the content-security-policy guide in
-// node_modules/next/dist/docs) and is left for when Wompi's checkout domains
-// are known; these directives are safe to apply now.
-const securityHeaders = [
-  {
-    key: "Content-Security-Policy",
-    value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
-  },
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  {
-    key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
-  },
-  {
-    key: "Strict-Transport-Security",
-    value: "max-age=63072000; includeSubDomains",
-  },
+const isProd = process.env.NODE_ENV === "production";
+
+// Wompi's hosted checkout is reached via a full-page redirect
+// (lib/payments/wompi.ts buildCheckoutUrl), not an iframe/fetch/form-post,
+// so it needs no CSP allowance yet. If a Wompi JS widget or iframe is added
+// later, extend script-src/frame-src/connect-src with checkout.wompi.co then.
+const cspDirectives = [
+  "default-src 'self'",
+  // 'unsafe-eval' only in dev: Next/React's Fast Refresh and error-overlay
+  // stack-trace reconstruction use eval(), but — per React's own warning —
+  // never in a production build, so prod stays without it.
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  // blob: lets the admin photo picker preview a photo before uploading it.
+  `img-src 'self' data: blob: https://*.supabase.co`,
+  "font-src 'self' data:",
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co`,
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
 ];
+// Dev serves plain HTTP; upgrade-insecure-requests would make the browser
+// rewrite every asset/navigation request to https:// and fail to connect.
+if (isProd) cspDirectives.push("upgrade-insecure-requests");
+const contentSecurityPolicy = cspDirectives.join("; ");
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: [...lanAddresses, ...extraDevOrigins],
-  async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
-  },
   images: {
     remotePatterns: supabaseProjectRef
       ? [{ protocol: "https", hostname: supabaseProjectRef, pathname: "/storage/v1/object/public/**" }]
@@ -60,6 +62,23 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "6mb",
     },
+  },
+  async headers() {
+    const headers = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      { key: "Content-Security-Policy", value: contentSecurityPolicy },
+    ];
+    // HSTS tells the browser to remember "always use HTTPS for this host" —
+    // sending it from the plain-HTTP dev server breaks localhost until that
+    // policy expires/is cleared. Vercel serves production over HTTPS, so
+    // this only ever reaches real browsers there.
+    if (isProd) {
+      headers.unshift({ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" });
+    }
+    return [{ source: "/:path*", headers }];
   },
 };
 

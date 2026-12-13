@@ -3,34 +3,26 @@ import { WhatsAppButton } from "@/components/whatsapp-button";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto bg-plum text-plum-foreground">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-[1.4fr_1fr_auto] sm:px-6">
-        <div className="max-w-xs space-y-3">
-          <p className="font-display text-3xl leading-none">
-            Íntimo <span className="italic opacity-70">y</span> Casual
+    <footer className="border-t border-border bg-gradient-to-t from-accent/50 to-background">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <p className="font-display text-base text-foreground">
+            Íntimo y Casual
           </p>
-          <p className="text-sm leading-relaxed opacity-75">
-            Lencería y ropa interior con envío discreto a Colombia. Empaque sin
-            marcas visibles.
-          </p>
+          <p>Envíos discretos a todo Colombia.</p>
         </div>
-        <nav aria-label="Políticas" className="flex flex-col gap-3 text-sm">
-          <Link href="/politicas/privacidad" className="opacity-80 hover:opacity-100">
+        <nav className="flex flex-wrap gap-4">
+          <Link href="/politicas/privacidad" className="hover:text-foreground">
             Privacidad
           </Link>
-          <Link href="/politicas/terminos" className="opacity-80 hover:opacity-100">
+          <Link href="/politicas/terminos" className="hover:text-foreground">
             Términos
           </Link>
-          <Link href="/politicas/envios" className="opacity-80 hover:opacity-100">
+          <Link href="/politicas/envios" className="hover:text-foreground">
             Envíos y devoluciones
           </Link>
         </nav>
-        <div className="flex flex-col items-start gap-3 text-sm">
-          <WhatsAppButton
-            message="Hola, tengo una pregunta sobre un producto."
-            className="inline-flex h-12 items-center rounded-full bg-plum-foreground px-6 font-semibold text-plum hover:opacity-90"
-          />
-        </div>
+        <WhatsAppButton message="Hola, tengo una pregunta sobre un producto." />
       </div>
     </footer>
   );

@@ -43,7 +43,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </div>
           {user && (
             <form action={signOut} className="flex items-center gap-3">
-              <span className="hidden text-sm text-muted-foreground lg:inline">{user.email}</span>
+              <span className="hidden text-sm text-muted-foreground xl:inline">{user.email}</span>
               <button
                 type="submit"
                 className="h-11 rounded-full border border-border px-4 text-base text-foreground hover:bg-secondary"
@@ -54,7 +54,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           )}
         </div>
       </header>
-      <main className={user ? "mx-auto max-w-5xl px-4 pt-6 pb-28 md:pb-12" : "mx-auto max-w-5xl px-4 py-8"}>
+      <main className={user ? "mx-auto max-w-5xl px-4 pt-6 pb-28 lg:pb-12" : "mx-auto max-w-5xl px-4 py-8"}>
         {children}
       </main>
       {user && <AdminBottomNav />}

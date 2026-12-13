@@ -5,7 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
 // They never place orders or touch the admin's data.
 
 const PUBLIC_PAGES = [
-  { path: "/", heading: "Lencería que se siente tuya" },
+  { path: "/", heading: "Lencería pensada para ti" },
   { path: "/productos", heading: "Catálogo" },
   { path: "/carrito", heading: "Carrito" },
   { path: "/finalizar-compra", heading: "Finalizar compra" },

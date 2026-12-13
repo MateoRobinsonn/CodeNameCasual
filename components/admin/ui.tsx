@@ -106,7 +106,7 @@ export function Notice({ error, ok }: { error?: string | null; ok?: string | nul
     return (
       <p
         role="status"
-        className="rounded-xl border border-emerald-600/30 bg-emerald-50 px-4 py-3 text-base text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"
+        className="rounded-xl border border-emerald-600/30 bg-emerald-50 px-4 py-3 text-base text-emerald-900"
       >
         {ok}
       </p>
@@ -122,9 +122,9 @@ const BADGE_TONES: Record<BadgeTone, string> = {
   action: "bg-primary text-primary-foreground",
   // Nothing to do yet; the store is waiting on someone else.
   waiting:
-    "bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200",
+    "bg-amber-100 text-amber-900",
   // Finished or live.
-  done: "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200",
+  done: "bg-emerald-100 text-emerald-900",
   // Not active: canceled, archived, draft.
   off: "bg-muted text-muted-foreground",
 };

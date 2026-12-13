@@ -11,18 +11,24 @@ const ITEMS = [
   { href: "/admin/envios", label: "Envíos", icon: TruckIcon },
 ];
 
+// Rarely used, so it stays out of the phone tab bar (it is linked from the
+// dashboard instead) to keep the four daily tabs large.
+const DESKTOP_ONLY = [
+  { href: "/admin/configuracion", label: "Configuración", icon: GearIcon, exact: false },
+];
+
 function useIsActive() {
   const pathname = usePathname();
   return (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Tabs in the header on tablets and laptops. */
+/** Tabs in the header on laptops. */
 export function AdminTopNav() {
   const isActive = useIsActive();
   return (
-    <nav aria-label="Panel" className="hidden gap-1 md:flex">
-      {ITEMS.map(({ href, label, icon: Icon, exact }) => (
+    <nav aria-label="Panel" className="hidden gap-1 lg:flex">
+      {[...ITEMS, ...DESKTOP_ONLY].map(({ href, label, icon: Icon, exact }) => (
         <Link
           key={href}
           href={href}
@@ -48,7 +54,7 @@ export function AdminBottomNav() {
   return (
     <nav
       aria-label="Panel"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="grid grid-cols-4">
         {ITEMS.map(({ href, label, icon: Icon, exact }) => {
@@ -119,6 +125,15 @@ function TruckIcon() {
       <path d="M2 6h12v10H2zM14 10h4l3 3v3h-7" />
       <circle cx="6" cy="18" r="1.8" />
       <circle cx="17" cy="18" r="1.8" />
+    </svg>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg {...iconProps}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
     </svg>
   );
 }

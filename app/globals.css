@@ -1,52 +1,28 @@
 @import "tailwindcss";
 
 /*
- * Íntimo y Casual palette
- *   Porcelana  #FDF6F7  page background (pink-white, never cream)
- *   Ciruela    #2B1324  ink, footer: plum instead of black
- *   Orquídea   #C2185B  actions and the hero ribbon, nothing else
- *   Rubor      #F7DCE3  soft surfaces behind images and notes
- *   Malva      #7A5A6C  secondary text
+ * One warm, romantic palette — no system dark-mode flip. This is a
+ * storefront brand identity (like most boutique ecommerce sites), not a
+ * utility app, so it shouldn't swing between stark white and stark black
+ * depending on the visitor's OS setting. Cream/white sections alternate
+ * for rhythm instead.
  */
 :root {
-  --background: #fdf6f7;
-  --foreground: #2b1324;
+  --background: #fdfaf7;
+  --foreground: #2a2420;
   --card: #ffffff;
-  --card-foreground: #2b1324;
-  --primary: #c2185b;
-  --primary-foreground: #ffffff;
-  --secondary: #f7dce3;
-  --secondary-foreground: #2b1324;
-  --muted: #f9e9ee;
-  --muted-foreground: #7a5a6c;
-  --accent: #f7dce3;
-  --accent-foreground: #2b1324;
-  --border: #ecd5dd;
-  --ring: #c2185b;
-  --plum: #2b1324;
-  --plum-foreground: #f7e9ee;
-  --radius: 1rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #1a0f17;
-    --foreground: #f7e9ee;
-    --card: #241520;
-    --card-foreground: #f7e9ee;
-    --primary: #f0609a;
-    --primary-foreground: #1a0f17;
-    --secondary: #3a1d2e;
-    --secondary-foreground: #f7e9ee;
-    --muted: #22131d;
-    --muted-foreground: #c4a6b6;
-    --accent: #3a1d2e;
-    --accent-foreground: #f7e9ee;
-    --border: #3d2636;
-    --ring: #f0609a;
-    --plum: #120a10;
-    --plum-foreground: #f7e9ee;
-  }
+  --card-foreground: #2a2420;
+  --primary: #c81e3a;
+  --primary-foreground: #fff6f3;
+  --secondary: #f7f0ec;
+  --secondary-foreground: #2a2420;
+  --muted: #f5ece7;
+  --muted-foreground: #8a7b72;
+  --accent: #fbe9eb;
+  --accent-foreground: #2a2420;
+  --border: #ece0da;
+  --ring: #c81e3a;
+  --radius: 0.5rem;
 }
 
 @theme inline {
@@ -64,13 +40,11 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
-  --color-plum: var(--plum);
-  --color-plum-foreground: var(--plum-foreground);
   --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 0.25rem);
-  --radius-sm: calc(var(--radius) - 0.5rem);
-  --font-sans: var(--font-figtree);
-  --font-display: var(--font-fraunces);
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-playfair);
 }
 
 body {
@@ -79,40 +53,89 @@ body {
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
 
-/* Fraunces at its soft, romantic setting for every display heading. */
-.font-display {
-  font-variation-settings: "SOFT" 100, "WONK" 0;
-  letter-spacing: -0.01em;
-}
-
-:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
-/*
- * The one orchestrated moment: the orchid ribbon in the home hero draws
- * itself once on load. Nothing else on the site animates on its own.
- */
-@keyframes draw-ribbon {
-  from {
-    stroke-dashoffset: 1;
+/* Decorative floating hearts — pure CSS, no JS, disabled under reduced motion. */
+@keyframes float-heart {
+  0% {
+    transform: translateY(0) rotate(-8deg);
+    opacity: 0;
   }
-  to {
-    stroke-dashoffset: 0;
+  10% {
+    opacity: var(--heart-opacity, 0.12);
+  }
+  90% {
+    opacity: var(--heart-opacity, 0.12);
+  }
+  100% {
+    transform: translateY(-110vh) rotate(8deg);
+    opacity: 0;
   }
 }
 
-.hero-ribbon path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw-ribbon 2.2s cubic-bezier(0.65, 0, 0.35, 1) 0.3s forwards;
+.floating-heart {
+  position: absolute;
+  bottom: -10vh;
+  left: var(--heart-left);
+  width: var(--heart-size);
+  height: var(--heart-size);
+  color: var(--primary);
+  opacity: 0;
+  animation: float-heart var(--heart-duration) linear infinite;
+  animation-delay: var(--heart-delay);
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-ribbon path {
+  .floating-heart {
     animation: none;
-    stroke-dashoffset: 0;
+    display: none;
+  }
+}
+
+/*
+ * Scroll reveal — opacity/transform only (GPU-cheap, no layout thrash),
+ * toggled by a single IntersectionObserver in components/reveal.tsx.
+ * Content is visible by default so it never depends on JS running; the
+ * "hide until revealed" state only applies once JS has confirmed support.
+ */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* One-shot entrance for above-the-fold content — pure CSS, runs on first
+   paint, no JS/observer needed (unlike .reveal, which is for below-the-fold
+   content that needs scroll position to decide when to animate). */
+@keyframes fade-up-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up-in 0.7s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
   }
 }

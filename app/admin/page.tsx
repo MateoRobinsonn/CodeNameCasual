@@ -4,6 +4,29 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader, primaryButtonClass, secondaryButtonClass } from "@/components/admin/ui";
 import { cn } from "@/lib/utils";
 
+const ADMIN_NAME = "Diana";
+
+// Just the tools Diana touches day to day. The Supabase dashboard is a
+// developer tool, so it stays off this list.
+const USEFUL_LINKS = [
+  { label: "Ver tienda en vivo", description: "Así la ven tus clientas ahora mismo.", href: "/" },
+  {
+    label: "Panel de Wompi",
+    description: "Pagos, transacciones y tu balance.",
+    href: "https://comercios.wompi.co",
+  },
+  {
+    label: "WhatsApp Web",
+    description: "Para responder mensajes de clientas desde el computador.",
+    href: "https://web.whatsapp.com",
+  },
+  {
+    label: "Configuración",
+    description: "Tu correo y cambiar la contraseña.",
+    href: "/admin/configuracion",
+  },
+];
+
 export default async function AdminDashboardPage() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
 
@@ -33,7 +56,7 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Hola"
+        title={`Hola, ${ADMIN_NAME}`}
         description="Aquí ves lo que necesita tu atención hoy."
       />
 
@@ -88,6 +111,26 @@ export default async function AdminDashboardPage() {
           Ver todos los pedidos
         </Link>
       </div>
+
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">Enlaces útiles</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {USEFUL_LINKS.map((link) => {
+            const external = link.href.startsWith("http");
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className="block rounded-[1.25rem] border border-border bg-card p-5 hover:border-primary"
+              >
+                <p className="text-lg font-medium text-card-foreground">{link.label}</p>
+                <p className="mt-1 text-base text-muted-foreground">{link.description}</p>
+              </a>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
