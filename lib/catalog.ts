@@ -67,8 +67,22 @@ export async function getProductBySlug(slug: string) {
   if (!data) return null;
 
   const product = data as ProductRow;
+
+  // stock_on_hand is the physical count; subtract stock held by other
+  // buyers' unpaid checkouts so the page doesn't offer units already taken.
+  const { data: availability } = await supabase.rpc("get_available_stock", {
+    p_variant_ids: product.variants.map((v) => v.id),
+  });
+  const available = new Map(
+    (availability ?? []).map((a) => [a.variant_id, a.available]),
+  );
+
   return {
     ...product,
+    variants: product.variants.map((v) => ({
+      ...v,
+      stock_on_hand: available.get(v.id) ?? 0,
+    })),
     product_images: [...product.product_images].sort(
       (a, b) => a.sort_order - b.sort_order,
     ),

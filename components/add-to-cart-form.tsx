@@ -56,16 +56,21 @@ export function AddToCartForm({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
+      {selected && (
+        <p className="text-2xl font-semibold text-foreground">
+          {formatCop(selected.price_cop_minor)}
+        </p>
+      )}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="variant" className="text-sm text-foreground">
+        <label htmlFor="variant" className="text-sm font-medium text-foreground">
           Talla y color
         </label>
         <select
           id="variant"
           value={variantId}
           onChange={(e) => setVariantId(e.target.value)}
-          className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
+          className="h-12 rounded-xl border border-border bg-card px-4 text-base text-card-foreground outline-none focus:border-primary"
         >
           {variants.map((v) => (
             <option key={v.id} value={v.id} disabled={v.stock_on_hand <= 0}>
@@ -78,7 +83,7 @@ export function AddToCartForm({
 
       <div className="flex items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="quantity" className="text-sm text-foreground">
+          <label htmlFor="quantity" className="text-sm font-medium text-foreground">
             Cantidad
           </label>
           <input
@@ -90,7 +95,7 @@ export function AddToCartForm({
             onChange={(e) =>
               setQuantity(Math.max(1, Number(e.target.value) || 1))
             }
-            className="w-20 rounded-lg border border-border bg-card px-3 py-2 text-sm text-card-foreground"
+            className="h-12 w-20 rounded-xl border border-border bg-card px-4 text-base text-card-foreground outline-none focus:border-primary"
           />
         </div>
 
@@ -98,7 +103,7 @@ export function AddToCartForm({
           type="button"
           onClick={handleAdd}
           disabled={outOfStock}
-          className="flex-1 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
+          className="h-12 flex-1 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground shadow-[0_14px_30px_-14px_var(--primary)] transition-opacity hover:opacity-90 disabled:opacity-40 disabled:shadow-none"
         >
           {outOfStock ? "Agotado" : added ? "Agregado ✓" : "Agregar al carrito"}
         </button>

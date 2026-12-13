@@ -17,6 +17,8 @@ function requireEnv(name: string): string {
 }
 
 export class WompiProvider implements PaymentProvider {
+  readonly name = "wompi";
+
   buildCheckoutUrl(request: CheckoutRequest): string {
     const publicKey = requireEnv("WOMPI_PUBLIC_KEY");
     const integritySecret = requireEnv("WOMPI_INTEGRITY_SECRET");
