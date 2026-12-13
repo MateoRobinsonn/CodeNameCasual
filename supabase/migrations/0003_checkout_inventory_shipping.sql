@@ -18,6 +18,11 @@
 --      fields, but cannot insert/delete orders or change payment status or
 --      totals from the browser. Payment state comes only from server code
 --      running with the service role (the payment webhook, Phase 2).
+--   6. Hardening of 0001 objects flagged by the Supabase advisors: fixed
+--      search_path on is_admin()/set_updated_at(), one policy per action on
+--      catalog tables (no overlapping permissive policies), is_admin() wrapped
+--      in a subselect so it runs once per query, a missing FK index, and no
+--      public EXECUTE on Supabase's rls_auto_enable() event trigger function.
 
 -- ---------------------------------------------------------------------------
 -- 1. Shipping rates
@@ -37,10 +42,14 @@ create trigger shipping_rates_set_updated_at before update on shipping_rates
 alter table shipping_rates enable row level security;
 
 create policy "public read shipping rates" on shipping_rates
-  for select using (true);
+  for select to anon, authenticated using (true);
 
-create policy "admin write shipping rates" on shipping_rates
-  for all using (is_admin()) with check (is_admin());
+create policy "admin insert shipping rates" on shipping_rates
+  for insert to authenticated with check ((select is_admin()));
+create policy "admin update shipping rates" on shipping_rates
+  for update to authenticated using ((select is_admin())) with check ((select is_admin()));
+create policy "admin delete shipping rates" on shipping_rates
+  for delete to authenticated using ((select is_admin()));
 
 -- ---------------------------------------------------------------------------
 -- 2. Inventory reservations
@@ -70,7 +79,7 @@ alter table inventory_reservations enable row level security;
 
 -- Read-only for the admin; only the security-definer functions below write.
 create policy "admin read reservations" on inventory_reservations
-  for select using (is_admin());
+  for select to authenticated using ((select is_admin()));
 
 -- ---------------------------------------------------------------------------
 -- 3. Stock audit log
@@ -92,7 +101,7 @@ create index stock_movements_variant_id_idx on stock_movements(variant_id);
 alter table stock_movements enable row level security;
 
 create policy "admin read stock movements" on stock_movements
-  for select using (is_admin());
+  for select to authenticated using ((select is_admin()));
 
 -- Callers that change stock for a specific reason set these per-transaction:
 --   set_config('app.stock_reason', 'order_paid', true)
@@ -168,37 +177,38 @@ drop policy "admin manage notifications" on notifications;
 drop policy "admin manage payment events" on payment_events;
 
 create policy "admin read orders" on orders
-  for select using (is_admin());
+  for select to authenticated using ((select is_admin()));
 create policy "admin update orders" on orders
-  for update using (is_admin()) with check (is_admin());
+  for update to authenticated using ((select is_admin())) with check ((select is_admin()));
 
 create policy "admin read order items" on order_items
-  for select using (is_admin());
+  for select to authenticated using ((select is_admin()));
 
 create policy "admin read payments" on payments
-  for select using (is_admin());
+  for select to authenticated using ((select is_admin()));
 
 create policy "admin read shipments" on shipments
-  for select using (is_admin());
+  for select to authenticated using ((select is_admin()));
 create policy "admin insert shipments" on shipments
-  for insert with check (is_admin());
+  for insert to authenticated with check ((select is_admin()));
 create policy "admin update shipments" on shipments
-  for update using (is_admin()) with check (is_admin());
+  for update to authenticated using ((select is_admin())) with check ((select is_admin()));
 
 create policy "admin read notifications" on notifications
-  for select using (is_admin());
+  for select to authenticated using ((select is_admin()));
 
 create policy "admin read payment events" on payment_events
-  for select using (is_admin());
+  for select to authenticated using ((select is_admin()));
 
 -- Browser sessions (anon/authenticated) may only move fulfillment forward
 -- along the seller's manual steps, and may never touch payment status,
 -- totals or the order number. Trusted server code (service role, which is
 -- what the payment webhook uses) and direct SQL are not restricted here.
 create function guard_order_update() returns trigger
-language plpgsql set search_path = public as $$
+language plpgsql set search_path = public, pg_temp as $$
 begin
-  if coalesce(auth.role(), '') not in ('anon', 'authenticated') then
+  -- SECURITY INVOKER: current_user is the API role PostgREST switched to.
+  if current_user not in ('anon', 'authenticated') then
     return new;
   end if;
 
@@ -277,16 +287,31 @@ language sql stable security definer set search_path = public, pg_temp as $$
   where v.id = p_variant_id;
 $$;
 
--- Public: availability for published, active variants only.
-create function get_available_stock(p_variant_ids uuid[])
+-- Public availability lookup. Reading other buyers' holds needs elevated
+-- rights, so that part lives in the "private" schema (not exposed by the
+-- Data API) and the public function is a SECURITY INVOKER wrapper.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated, service_role;
+
+create function private.available_stock(p_variant_ids uuid[])
 returns table (variant_id uuid, available integer)
-language sql stable security definer set search_path = public, pg_temp as $$
-  select v.id, greatest(variant_available(v.id), 0)
-    from variants v
-    join products p on p.id = v.product_id
+language sql stable security definer set search_path = '' as $$
+  select v.id, greatest(public.variant_available(v.id), 0)
+    from public.variants v
+    join public.products p on p.id = v.product_id
    where v.id = any(p_variant_ids)
      and v.active
      and p.status = 'published';
+$$;
+
+revoke execute on function private.available_stock(uuid[]) from public;
+grant execute on function private.available_stock(uuid[]) to anon, authenticated, service_role;
+
+create function get_available_stock(p_variant_ids uuid[])
+returns table (variant_id uuid, available integer)
+language sql stable security invoker set search_path = '' as $$
+  select * from private.available_stock(p_variant_ids);
 $$;
 
 -- Marks unpaid orders whose holds have run out as expired/canceled, which
@@ -527,7 +552,83 @@ revoke execute on function commit_order_inventory(uuid) from public, anon, authe
 revoke execute on function release_expired_reservations() from public, anon, authenticated;
 revoke execute on function release_order_reservations(uuid) from public, anon, authenticated;
 revoke execute on function variant_available(uuid, uuid) from public, anon, authenticated;
+-- Trigger functions: EXECUTE is only checked when the trigger is created, so
+-- revoking it keeps them out of the API without affecting the triggers.
+revoke execute on function log_stock_movement() from public, anon, authenticated;
+revoke execute on function release_reservations_on_order_change() from public, anon, authenticated;
+revoke execute on function guard_order_update() from public, anon, authenticated;
 grant execute on function create_order(jsonb, jsonb, text, text, integer) to service_role;
 grant execute on function commit_order_inventory(uuid) to service_role;
 grant execute on function release_expired_reservations() to service_role;
 grant execute on function get_available_stock(uuid[]) to anon, authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- 7. Hardening of objects from 0001 (Supabase advisor findings)
+-- ---------------------------------------------------------------------------
+
+alter function is_admin() set search_path = '';
+alter function set_updated_at() set search_path = '';
+
+-- order_items.variant_id had no covering index.
+create index order_items_variant_id_idx on order_items(variant_id);
+
+-- Catalog tables had a public SELECT policy plus an admin FOR ALL policy, so
+-- two permissive policies ran on every read. One policy per action instead.
+drop policy "public read published products" on products;
+drop policy "admin write products" on products;
+create policy "read published products" on products
+  for select to anon, authenticated
+  using (status = 'published' or (select is_admin()));
+create policy "admin insert products" on products
+  for insert to authenticated with check ((select is_admin()));
+create policy "admin update products" on products
+  for update to authenticated using ((select is_admin())) with check ((select is_admin()));
+create policy "admin delete products" on products
+  for delete to authenticated using ((select is_admin()));
+
+drop policy "public read images of visible products" on product_images;
+drop policy "admin write product images" on product_images;
+create policy "read images of visible products" on product_images
+  for select to anon, authenticated
+  using (
+    (select is_admin()) or exists (
+      select 1 from products
+       where products.id = product_images.product_id
+         and products.status = 'published'
+    )
+  );
+create policy "admin insert product images" on product_images
+  for insert to authenticated with check ((select is_admin()));
+create policy "admin update product images" on product_images
+  for update to authenticated using ((select is_admin())) with check ((select is_admin()));
+create policy "admin delete product images" on product_images
+  for delete to authenticated using ((select is_admin()));
+
+drop policy "public read active variants of visible products" on variants;
+drop policy "admin write variants" on variants;
+create policy "read active variants of visible products" on variants
+  for select to anon, authenticated
+  using (
+    (select is_admin()) or (active and exists (
+      select 1 from products
+       where products.id = variants.product_id
+         and products.status = 'published'
+    ))
+  );
+create policy "admin insert variants" on variants
+  for insert to authenticated with check ((select is_admin()));
+create policy "admin update variants" on variants
+  for update to authenticated using ((select is_admin())) with check ((select is_admin()));
+create policy "admin delete variants" on variants
+  for delete to authenticated using ((select is_admin()));
+
+-- Supabase's auto-RLS event trigger function lives in public; it can't be
+-- called usefully over the API, but keep it off the anon/authenticated surface.
+-- Guarded because it only exists on projects with that setting enabled.
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end;
+$$;

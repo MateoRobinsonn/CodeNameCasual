@@ -14,7 +14,9 @@ export function formatCop(amountMinor: number) {
 }
 
 export function productImageUrl(path: string) {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  // Tolerate a trailing slash in the env var: "…co//storage" fails next/image
+  // remotePatterns matching.
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
   return `${base}/storage/v1/object/public/product-images/${path}`;
 }
 
