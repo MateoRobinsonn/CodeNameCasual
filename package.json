@@ -39,7 +39,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
-    "supabase": "^2",
+    "supabase": "^3",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
