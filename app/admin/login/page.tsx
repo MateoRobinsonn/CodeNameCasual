@@ -1,12 +1,21 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+/**
+ * Only same-site admin paths are allowed after sign-in, so a crafted
+ * ?next=https://evil.example link can't bounce the seller to another site.
+ */
+function safeAdminPath(value: FormDataEntryValue | null) {
+  const path = typeof value === "string" ? value : "";
+  return /^\/admin(?:[/?#]|$)/.test(path) ? path : "/admin";
+}
+
 async function signIn(formData: FormData) {
   "use server";
 
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
-  const next = String(formData.get("next") ?? "/admin");
+  const next = safeAdminPath(formData.get("next"));
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });

@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth";
+import { productImagePath, validateProductImage } from "@/lib/product-images";
 import type { ProductStatus } from "@/lib/supabase/types";
 import { slugify } from "@/lib/utils";
 
@@ -20,7 +21,11 @@ async function createProduct(formData: FormData) {
   const stock = Math.round(Number(formData.get("stock") ?? 0));
   const image = formData.get("image");
 
-  if (!name || !category || !size || !color || !priceCop) {
+  // Server Actions are public endpoints: check the admin role here too,
+  // not only through RLS.
+  const { supabase } = await requireAdmin();
+
+  if (!name || !category || !size || !color || !(priceCop > 0)) {
     redirect(
       `/admin/productos/nuevo?error=${encodeURIComponent(
         "Completa nombre, categoría, talla, color y precio.",
@@ -28,7 +33,22 @@ async function createProduct(formData: FormData) {
     );
   }
 
-  const supabase = await createClient();
+  if (!Number.isFinite(stock) || stock < 0) {
+    redirect(
+      `/admin/productos/nuevo?error=${encodeURIComponent(
+        "El stock debe ser 0 o más.",
+      )}`,
+    );
+  }
+
+  // Validate the photo before creating anything, so a bad file doesn't
+  // leave a product behind without its image.
+  const photo = image instanceof File && image.size > 0 ? image : null;
+  const photoCheck = photo ? validateProductImage(photo) : null;
+  if (photoCheck && !photoCheck.ok) {
+    redirect(`/admin/productos/nuevo?error=${encodeURIComponent(photoCheck.error)}`);
+  }
+
   const baseSlug = slugify(name);
 
   let product;
@@ -69,12 +89,11 @@ async function createProduct(formData: FormData) {
     active: true,
   });
 
-  if (image instanceof File && image.size > 0) {
-    const ext = image.name.split(".").pop() || "jpg";
-    const path = `${product.id}/${randomUUID()}.${ext}`;
+  if (photo && photoCheck?.ok) {
+    const path = productImagePath(product.id, photoCheck.extension);
     const { error: uploadError } = await supabase.storage
       .from("product-images")
-      .upload(path, image, { contentType: image.type || "image/jpeg" });
+      .upload(path, photo, { contentType: photoCheck.contentType });
 
     if (!uploadError) {
       await supabase.from("product_images").insert({

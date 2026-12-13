@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 import type { ProductStatus } from "@/lib/supabase/types";
@@ -9,7 +10,13 @@ import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 async function updateProduct(formData: FormData) {
   "use server";
 
-  const productId = String(formData.get("product_id"));
+  // Server Actions are public endpoints: check the admin role here too,
+  // not only through RLS.
+  const { supabase } = await requireAdmin();
+
+  const idCheck = z.uuid().safeParse(formData.get("product_id"));
+  if (!idCheck.success) redirect("/admin/productos");
+  const productId = idCheck.data;
   const name = String(formData.get("name") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -21,9 +28,7 @@ async function updateProduct(formData: FormData) {
         : "published";
   const variantIds = String(formData.get("variant_ids") ?? "")
     .split(",")
-    .filter(Boolean);
-
-  const supabase = await createClient();
+    .filter((id) => z.uuid().safeParse(id).success);
 
   const { error } = await supabase
     .from("products")
@@ -40,6 +45,13 @@ async function updateProduct(formData: FormData) {
     const price = Math.round(Number(formData.get(`price-${variantId}`) ?? 0));
     const stock = Math.round(Number(formData.get(`stock-${variantId}`) ?? 0));
     const active = formData.get(`active-${variantId}`) === "on";
+    if (!Number.isFinite(price) || price < 0 || !Number.isFinite(stock) || stock < 0) {
+      redirect(
+        `/admin/productos/${productId}?error=${encodeURIComponent(
+          "Precio y stock deben ser 0 o más.",
+        )}`,
+      );
+    }
 
     await supabase
       .from("variants")
