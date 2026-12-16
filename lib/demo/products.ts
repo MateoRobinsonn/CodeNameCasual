@@ -7,9 +7,9 @@ import type { Silhouette, Tone } from "./silhouettes";
  * never look buyable. The real, purchasable sample catalog is
  * supabase/seed.sql.
  *
- * Photos in public/demo/ are Pexels stock photos (free for commercial use,
- * no attribution required). The seed catalog reuses them as product photos
- * (supabase/seed-images.json).
+ * Photos in public/demo/ are Pexels and Unsplash stock photos (free for
+ * commercial use, no attribution required; credits in docs/CREDITOS-FOTOS.md).
+ * The seed catalog has its own photos in supabase/seed-images/.
  */
 export type DemoSilhouette = Silhouette;
 export type DemoTone = Tone;
