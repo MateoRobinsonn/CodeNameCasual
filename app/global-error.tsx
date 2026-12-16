@@ -11,8 +11,8 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
           minHeight: "100vh",
           display: "grid",
           placeItems: "center",
-          background: "#fdf6f7",
-          color: "#2b1324",
+          background: "#fdfaf7",
+          color: "#2a2420",
           fontFamily: "Georgia, serif",
           padding: "1.5rem",
         }}
@@ -22,7 +22,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
           <h1 style={{ fontSize: "2.25rem", fontWeight: 400, margin: 0 }}>
             La tienda no cargó
           </h1>
-          <p style={{ fontFamily: "system-ui, sans-serif", color: "#7a5a6c", lineHeight: 1.6 }}>
+          <p style={{ fontFamily: "system-ui, sans-serif", color: "#75665e", lineHeight: 1.6 }}>
             Tuvimos un problema. Intenta de nuevo en un momento.
           </p>
           <button
@@ -33,8 +33,8 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
               padding: "0 1.75rem",
               border: 0,
               borderRadius: "999px",
-              background: "#c2185b",
-              color: "#fff",
+              background: "#c81e3a",
+              color: "#fff6f3",
               fontWeight: 600,
               fontFamily: "system-ui, sans-serif",
               cursor: "pointer",

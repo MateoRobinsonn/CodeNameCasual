@@ -12,6 +12,7 @@ const linkClass = "text-primary underline underline-offset-4";
 export default function TermsPage() {
   return (
     <PolicyPage
+      path="/politicas/terminos"
       title="Términos y condiciones"
       updated="borrador, diciembre de 2026"
       intro={

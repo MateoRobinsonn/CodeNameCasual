@@ -27,14 +27,14 @@ function useIsActive() {
 export function AdminTopNav() {
   const isActive = useIsActive();
   return (
-    <nav aria-label="Panel" className="hidden gap-1 lg:flex">
+    <nav aria-label="Panel" className="hidden min-w-0 gap-1 lg:flex">
       {[...ITEMS, ...DESKTOP_ONLY].map(({ href, label, icon: Icon, exact }) => (
         <Link
           key={href}
           href={href}
           aria-current={isActive(href, exact) ? "page" : undefined}
           className={cn(
-            "flex h-11 items-center gap-2 rounded-full px-4 text-base font-medium",
+            "flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-base font-medium xl:px-4",
             isActive(href, exact)
               ? "bg-secondary text-foreground"
               : "text-muted-foreground hover:bg-secondary hover:text-foreground",

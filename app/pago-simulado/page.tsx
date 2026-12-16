@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { PageMain, card, pageTitle, primaryButton, secondaryButton } from "@/components/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPaymentProvider } from "@/lib/payments";
 import { verifySimulatedCheckout } from "@/lib/payments/simulated";
@@ -14,8 +15,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const button =
-  "flex h-14 w-full items-center justify-center rounded-full px-6 text-base font-semibold";
 
 /**
  * Stand-in for the provider's hosted checkout while the store runs with
@@ -57,50 +56,52 @@ export default async function SimulatedCheckoutPage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-md flex-1 px-4 py-10 sm:py-14">
-        <p
-          role="alert"
-          className="rounded-[1.25rem] border-2 border-dashed border-amber-500 bg-amber-50 p-4 text-center text-base font-bold text-amber-900"
-        >
-          Modo de pruebas: no se cobra dinero
-        </p>
+      <PageMain>
+        <div className="mx-auto max-w-md">
+          <p
+            role="alert"
+            className="rounded-lg border-2 border-dashed border-amber-500 bg-amber-50 p-4 text-center text-base font-semibold text-amber-900"
+          >
+            Modo de pruebas: no se cobra dinero
+          </p>
 
-        <h1 className="mt-6 font-display text-4xl text-foreground">Pago simulado</h1>
-        <div className="mt-6 flex flex-col gap-2 rounded-[1.25rem] border border-border bg-card p-5 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Pedido</span>
-            <span>{payment.orders?.order_number}</span>
+          <h1 className={`${pageTitle} mt-6`}>Pago simulado</h1>
+          <div className={`${card} mt-6 flex flex-col gap-2 p-5 text-sm`}>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Pedido</span>
+              <span>{payment.orders?.order_number}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Referencia</span>
+              <span className="break-all text-right">{checkout.reference}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Estado actual</span>
+              <span>{PAYMENT_LABELS[payment.status]}</span>
+            </div>
+            <div className="flex justify-between border-t border-border pt-2 text-base font-medium">
+              <span>Total</span>
+              <span>{formatCop(checkout.amountCopMinor)}</span>
+            </div>
           </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Referencia</span>
-            <span className="break-all text-right">{checkout.reference}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Estado actual</span>
-            <span>{PAYMENT_LABELS[payment.status]}</span>
-          </div>
-          <div className="flex justify-between border-t border-border pt-2 text-base font-medium">
-            <span>Total</span>
-            <span>{formatCop(checkout.amountCopMinor)}</span>
-          </div>
+
+          <p className="mt-6 text-sm text-muted-foreground">
+            Elige qué respuesta daría el banco. El pedido se procesa igual que con un pago real.
+          </p>
+          <form action={simulatePayment} className="mt-4 flex flex-col gap-3">
+            {hidden}
+            <button type="submit" name="resultado" value="approved" className={`${primaryButton} min-h-14 w-full`}>
+              Aprobar
+            </button>
+            <button type="submit" name="resultado" value="declined" className={`${secondaryButton} min-h-14 w-full`}>
+              Rechazar
+            </button>
+            <button type="submit" name="resultado" value="pending" className={`${secondaryButton} min-h-14 w-full`}>
+              Dejar pendiente
+            </button>
+          </form>
         </div>
-
-        <p className="mt-6 text-sm text-muted-foreground">
-          Elige qué respuesta daría el banco. El pedido se procesa igual que con un pago real.
-        </p>
-        <form action={simulatePayment} className="mt-4 flex flex-col gap-3">
-          {hidden}
-          <button type="submit" name="resultado" value="approved" className={`${button} bg-primary text-primary-foreground hover:opacity-90`}>
-            Aprobar
-          </button>
-          <button type="submit" name="resultado" value="declined" className={`${button} border border-foreground/20 text-foreground hover:bg-secondary`}>
-            Rechazar
-          </button>
-          <button type="submit" name="resultado" value="pending" className={`${button} border border-foreground/20 text-foreground hover:bg-secondary`}>
-            Dejar pendiente
-          </button>
-        </form>
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );

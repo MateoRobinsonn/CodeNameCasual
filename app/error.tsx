@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { PageMain, pageTitle, primaryButton, secondaryButton } from "@/components/ui";
 
 // Catches a crash in any single page so the rest of the store keeps working:
 // the buyer sees this message with the normal header and footer instead of a
@@ -23,11 +24,9 @@ export default function PageError({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-start justify-center gap-4 px-4 py-20 sm:px-6">
-        <h1 className="font-display text-4xl text-foreground sm:text-5xl">
-          Esta página no cargó
-        </h1>
-        <p className="text-muted-foreground">
+      <PageMain className="flex flex-col items-start gap-4 py-16 sm:py-24">
+        <h1 className={pageTitle}>Esta página no cargó</h1>
+        <p className="max-w-prose text-muted-foreground">
           Tuvimos un problema mostrando esta página. Intenta de nuevo, o sigue
           viendo el catálogo mientras lo resolvemos.
         </p>
@@ -35,18 +34,18 @@ export default function PageError({
           <button
             type="button"
             onClick={() => retry()}
-            className="inline-flex h-12 items-center rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            className={primaryButton}
           >
             Intentar de nuevo
           </button>
           <Link
             href="/productos"
-            className="inline-flex h-12 items-center rounded-full border border-foreground/20 px-7 text-sm font-semibold text-foreground hover:bg-secondary"
+            className={secondaryButton}
           >
             Ver catálogo
           </Link>
         </div>
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );

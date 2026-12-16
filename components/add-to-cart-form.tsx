@@ -93,7 +93,7 @@ export function AddToCartForm({
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-2xl font-semibold text-foreground">{formatCop(price)}</p>
+      <p className="text-2xl font-medium text-foreground">{formatCop(price)}</p>
 
       <fieldset>
         <legend className="text-sm font-medium text-foreground">
@@ -203,7 +203,7 @@ export function AddToCartForm({
           type="button"
           onClick={handleAdd}
           disabled={!canAdd}
-          className="h-12 flex-1 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground shadow-[0_14px_30px_-14px_var(--primary)] transition-opacity hover:opacity-90 disabled:opacity-40 disabled:shadow-none"
+          className="h-12 flex-1 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
         >
           {soldOut ? "Agotado" : added ? "Agregado ✓" : "Agregar al carrito"}
         </button>

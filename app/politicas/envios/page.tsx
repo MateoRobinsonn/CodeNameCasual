@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 export default function ShippingPolicyPage() {
   return (
     <PolicyPage
+      path="/politicas/envios"
       title="Envíos, cambios y devoluciones"
       updated="borrador, diciembre de 2026"
       intro={

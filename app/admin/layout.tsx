@@ -35,8 +35,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <div className="min-h-screen bg-background text-base">
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
-          <div className="flex items-center gap-6">
-            <Link href="/admin" className="font-display text-xl text-foreground">
+          <div className="flex min-w-0 items-center gap-6">
+            <Link href="/admin" className="shrink-0 whitespace-nowrap font-display text-xl text-foreground">
               Íntimo y Casual
             </Link>
             {user && <AdminTopNav />}
