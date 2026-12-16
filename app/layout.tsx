@@ -24,9 +24,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // suppressHydrationWarning: browser extensions (e.g. LanguageTool adds
+    // data-lt-installed) write attributes onto <html> before React hydrates.
+    // It only silences attribute mismatches on this one element, not children.
     <html
       lang="es"
       className={`${body.variable} ${heading.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
         <CartProvider>{children}</CartProvider>
