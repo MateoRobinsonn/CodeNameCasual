@@ -11,6 +11,7 @@ const FILTERS: {
   label: string;
   help: string;
   statuses: FulfillmentStatus[] | null;
+  needsReview?: boolean;
 }[] = [
   {
     key: "por-preparar",
@@ -31,6 +32,15 @@ const FILTERS: {
       "La clienta llegó a la página de pago, pero el pago aún no se confirma. Los productos quedan apartados 30 minutos. " +
       "No tienes que hacer nada: si paga, el pedido pasa solo a “Por preparar”; si no, se cancela solo y el producto vuelve al inventario.",
     statuses: ["awaiting_payment"],
+  },
+  {
+    key: "revisar",
+    label: "Por revisar",
+    help:
+      "Pedidos con un problema de pago que necesita tu decisión (por ejemplo, la clienta pagó cuando el producto ya se había vendido). " +
+      "Abre cada uno para ver qué pasó.",
+    statuses: null,
+    needsReview: true,
   },
   {
     key: "todos",
@@ -65,16 +75,35 @@ export default async function AdminOrdersPage({
   let query = supabase
     .from("orders")
     .select(
-      "id, order_number, buyer_name, buyer_municipality, total_cop_minor, payment_status, fulfillment_status, created_at",
+      "id, order_number, buyer_name, buyer_municipality, total_cop_minor, payment_status, fulfillment_status, needs_review, created_at",
     )
     .order("created_at", { ascending: false })
     .limit(100);
   if (filter.statuses) query = query.in("fulfillment_status", filter.statuses);
-  const { data: orders } = await query;
+  if (filter.needsReview) query = query.eq("needs_review", true);
+  const [{ data: orders }, { count: reviewCount }] = await Promise.all([
+    query,
+    supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("needs_review", true),
+  ]);
 
   return (
     <div className="space-y-6">
       <PageHeader title="Pedidos" description="Toca un pedido para ver la dirección y marcarlo como enviado." />
+
+      {!!reviewCount && filter.key !== "revisar" && (
+        <Link
+          href="/admin/pedidos?estado=revisar"
+          role="alert"
+          className="block rounded-[1.25rem] border-2 border-primary bg-primary/10 p-4 text-base font-medium text-primary"
+        >
+          {reviewCount === 1
+            ? "Hay 1 pedido con un problema de pago que necesita tu revisión. Toca para verlo."
+            : `Hay ${reviewCount} pedidos con un problema de pago que necesitan tu revisión. Toca para verlos.`}
+        </Link>
+      )}
 
       <nav aria-label="Filtrar pedidos" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {FILTERS.map((f) => (
@@ -120,7 +149,10 @@ export default async function AdminOrdersPage({
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge tone={status.tone}>{status.label}</Badge>
+                    <span className="flex flex-wrap gap-2">
+                      <Badge tone={status.tone}>{status.label}</Badge>
+                      {order.needs_review && <Badge tone="action">Revisar</Badge>}
+                    </span>
                     <span className="text-sm text-muted-foreground">
                       {order.order_number} · {formatDate(order.created_at)}
                     </span>

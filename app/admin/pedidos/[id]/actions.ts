@@ -143,3 +143,36 @@ export async function retryNotification(formData: FormData) {
   });
   back(orderId, result === "sent" ? { ok: "Correo enviado." } : { error: NOTIFICATION_NOTICE[result] });
 }
+
+/**
+ * Cancels an order that is still waiting for payment and frees its stock.
+ * cancel_unpaid_order() checks the admin role itself and refuses orders that
+ * are already paid. Payment status is still only set by trusted server code.
+ */
+export async function cancelUnpaidOrder(formData: FormData) {
+  const orderId = orderIdSchema.parse(formData.get("order_id"));
+  const { supabase } = await requireAdmin();
+
+  const { error } = await supabase.rpc("cancel_unpaid_order", { p_order_id: orderId });
+  if (error) {
+    back(orderId, {
+      error: error.message.includes("order_not_cancelable")
+        ? "Este pedido ya no está esperando pago, así que no se puede cancelar aquí."
+        : error.message,
+    });
+  }
+  back(orderId, { ok: "Pedido cancelado. Los productos volvieron al inventario disponible." });
+}
+
+/** Clears the "needs review" banner once the seller has dealt with it. */
+export async function markReviewed(formData: FormData) {
+  const orderId = orderIdSchema.parse(formData.get("order_id"));
+  const { supabase } = await requireAdmin();
+
+  const { error } = await supabase
+    .from("orders")
+    .update({ needs_review: false })
+    .eq("id", orderId);
+  if (error) back(orderId, { error: error.message });
+  back(orderId, { ok: "Marcado como revisado." });
+}

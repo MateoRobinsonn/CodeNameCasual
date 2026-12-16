@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",
+    // Claude Code agent worktrees (full repo copies with their own builds).
+    ".claude/**",
   ]),
 ]);
 
