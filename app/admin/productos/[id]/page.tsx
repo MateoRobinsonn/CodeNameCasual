@@ -18,7 +18,14 @@ import {
   secondaryButtonClass,
   textareaClass,
 } from "@/components/admin/ui";
+import { CategoryField, ProductDetailsFields } from "@/components/admin/product-details-fields";
 import { productImagePath, validateProductImage } from "@/lib/product-images";
+import {
+  DETAILS_ERROR,
+  SHIPPING_ERROR,
+  parseProductDetails,
+  parseVariantShipping,
+} from "@/lib/product-form";
 import { productImageUrl } from "@/lib/utils";
 
 async function updateProduct(formData: FormData) {
@@ -44,9 +51,24 @@ async function updateProduct(formData: FormData) {
     .split(",")
     .filter((id) => z.uuid().safeParse(id).success);
 
+  const details = parseProductDetails(formData);
+  if (!details.success) {
+    redirect(`/admin/productos/${productId}?error=${encodeURIComponent(DETAILS_ERROR)}`);
+  }
+
+  // Validate every variant before saving anything, so a typo doesn't leave
+  // the product half-updated.
+  const variantUpdates = variantIds.map((variantId) => {
+    const shipping = parseVariantShipping(formData, variantId);
+    if (!shipping.success) {
+      redirect(`/admin/productos/${productId}?error=${encodeURIComponent(SHIPPING_ERROR)}`);
+    }
+    return { variantId, shipping: shipping.data };
+  });
+
   const { error } = await supabase
     .from("products")
-    .update({ name, category, description, status })
+    .update({ name, category, description, status, ...details.data })
     .eq("id", productId);
 
   if (error) {
@@ -55,7 +77,7 @@ async function updateProduct(formData: FormData) {
     );
   }
 
-  for (const variantId of variantIds) {
+  for (const { variantId, shipping } of variantUpdates) {
     const price = Math.round(Number(formData.get(`price-${variantId}`) ?? 0));
     const stock = Math.round(Number(formData.get(`stock-${variantId}`) ?? 0));
     const active = formData.get(`active-${variantId}`) === "on";
@@ -73,6 +95,7 @@ async function updateProduct(formData: FormData) {
         price_cop_minor: price * 100,
         stock_on_hand: stock,
         active,
+        ...shipping,
       })
       .eq("id", variantId);
   }
@@ -208,7 +231,7 @@ export default async function EditProductPage({
   const { data: product } = await supabase
     .from("products")
     .select(
-      "id, name, category, description, status, variants(*), product_images(id, path, sort_order)",
+      "id, name, category, description, status, material, care_instructions, size_guide, featured, variants(*), product_images(id, path, sort_order)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -292,9 +315,7 @@ export default async function EditProductPage({
             <Field label="Nombre">
               <input name="name" required defaultValue={product.name} className={inputClass} />
             </Field>
-            <Field label="Categoría">
-              <input name="category" required defaultValue={product.category} className={inputClass} />
-            </Field>
+            <CategoryField defaultValue={product.category} />
             <Field label="Descripción">
               <textarea
                 name="description"
@@ -303,6 +324,7 @@ export default async function EditProductPage({
                 className={textareaClass}
               />
             </Field>
+            <ProductDetailsFields defaults={product} />
             <Field label="¿Mostrar en la tienda?">
               <select name="status" defaultValue={product.status} className={inputClass}>
                 <option value="published">Sí, visible en la tienda</option>
@@ -355,6 +377,57 @@ export default async function EditProductPage({
                     />
                     <span className="text-base text-foreground">A la venta</span>
                   </label>
+                  <details className="mt-2">
+                    <summary className="flex min-h-12 cursor-pointer items-center text-base text-muted-foreground">
+                      Peso y medidas del paquete (opcional)
+                    </summary>
+                    <div className="mt-3 grid grid-cols-2 gap-4">
+                      <Field label="Peso (gramos)">
+                        <input
+                          name={`weight-${variant.id}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={30000}
+                          defaultValue={variant.weight_grams ?? ""}
+                          className={inputClass}
+                        />
+                      </Field>
+                      <Field label="Largo (cm)">
+                        <input
+                          name={`length-${variant.id}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={150}
+                          defaultValue={variant.length_cm ?? ""}
+                          className={inputClass}
+                        />
+                      </Field>
+                      <Field label="Ancho (cm)">
+                        <input
+                          name={`width-${variant.id}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={150}
+                          defaultValue={variant.width_cm ?? ""}
+                          className={inputClass}
+                        />
+                      </Field>
+                      <Field label="Alto (cm)">
+                        <input
+                          name={`height-${variant.id}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={150}
+                          defaultValue={variant.height_cm ?? ""}
+                          className={inputClass}
+                        />
+                      </Field>
+                    </div>
+                  </details>
                 </li>
               ))}
             </ul>
