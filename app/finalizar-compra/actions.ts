@@ -120,7 +120,10 @@ export async function placeOrder(
   }
 
   const input = parsed.data;
-  const provider = getPaymentProvider();
+  // With no provider configured the order is still created (stock held) and
+  // the order page says online payment is coming soon; a payment attempt
+  // for the real provider is created later by start_payment_attempt.
+  const providerName = getPaymentProvider()?.name ?? "none";
   const db = createAdminClient();
 
   // Prices, stock and shipping are recomputed inside create_order from the
@@ -136,7 +139,7 @@ export async function placeOrder(
       address: input.address,
       notes: input.notes,
     },
-    p_provider: provider.name,
+    p_provider: providerName,
     p_payment_reference: `iyc_${randomBytes(12).toString("hex")}`,
     p_reservation_minutes: RESERVATION_MINUTES,
   });
