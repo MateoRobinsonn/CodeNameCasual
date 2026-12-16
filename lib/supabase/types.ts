@@ -236,6 +236,7 @@ export interface Database {
           attempts: number;
           last_error: string | null;
           created_at: string;
+          updated_at: string;
         };
         Insert: Partial<
           Database["public"]["Tables"]["notifications"]["Row"]
