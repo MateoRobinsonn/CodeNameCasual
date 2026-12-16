@@ -139,7 +139,7 @@ export async function retryNotification(formData: FormData) {
   const result = await sendOrderNotification({
     orderId,
     recipient: row.recipient_type,
-    template: row.template as "order_shipped" | "seller_order_paid",
+    template: row.template as "order_confirmed" | "order_shipped" | "seller_order_paid",
   });
   back(orderId, result === "sent" ? { ok: "Correo enviado." } : { error: NOTIFICATION_NOTICE[result] });
 }
