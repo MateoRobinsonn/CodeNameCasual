@@ -11,7 +11,9 @@ const PUBLIC_PAGES = [
   { path: "/finalizar-compra", heading: "Finalizar compra" },
   { path: "/politicas/privacidad", heading: "Política de privacidad" },
   { path: "/politicas/terminos", heading: "Términos y condiciones" },
-  { path: "/politicas/envios", heading: "Envíos y devoluciones" },
+  { path: "/politicas/envios", heading: "Envíos, cambios y devoluciones" },
+  { path: "/politicas/pagos", heading: "Pagos" },
+  { path: "/preguntas-frecuentes", heading: "Preguntas frecuentes" },
 ];
 
 /** Collects uncaught exceptions and console errors (e.g. failed image loads). */
@@ -67,7 +69,10 @@ test("responses carry the security headers", async ({ request }) => {
   const headers = response.headers();
   expect(headers["x-frame-options"]).toBe("DENY");
   expect(headers["x-content-type-options"]).toBe("nosniff");
-  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  const csp = headers["content-security-policy"];
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain("object-src 'none'");
+  expect(csp).toMatch(/form-action 'self' https:\/\/checkout\.wompi\.co/);
 });
 
 test("a product can be added to the cart", async ({ page }) => {
@@ -84,4 +89,21 @@ test("a product can be added to the cart", async ({ page }) => {
   await page.getByRole("link", { name: /Carrito/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Carrito" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Continuar" })).toBeVisible();
+});
+
+test("policy pages show the draft notice and the footer links to them", async ({ page }) => {
+  for (const path of ["/politicas/privacidad", "/politicas/terminos", "/politicas/envios", "/politicas/pagos"]) {
+    await page.goto(path);
+    await expect(page.getByRole("note").filter({ hasText: "Borrador para revisión" })).toBeVisible();
+  }
+  const footer = page.getByRole("contentinfo");
+  await footer.getByRole("link", { name: "Preguntas frecuentes" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Preguntas frecuentes" })).toBeVisible();
+});
+
+test("FAQ answers open on tap", async ({ page }) => {
+  await page.goto("/preguntas-frecuentes");
+  const question = page.getByText("¿Se nota qué hay en el paquete?");
+  await question.click();
+  await expect(page.getByText(/Enviamos en empaque sin logos/)).toBeVisible();
 });
