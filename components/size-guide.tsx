@@ -8,7 +8,7 @@ export function SizeGuide({ guide }: { guide: SizeGuideKey }) {
   const { title, howToMeasure, columns, rows } = SIZE_GUIDES[guide];
 
   return (
-    <details className="group rounded-2xl border border-border bg-card">
+    <details className="group rounded-lg border border-border bg-card">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
         <span>Guía de tallas</span>
         <span aria-hidden="true" className="text-lg text-muted-foreground transition-transform group-open:rotate-45">

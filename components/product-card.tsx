@@ -14,47 +14,44 @@ export type ProductCardData = {
   soldOut?: boolean;
 };
 
-export function ProductCard({
-  product,
-  priority = false,
-}: {
-  product: ProductCardData;
-  priority?: boolean;
-}) {
+/** `sizes` for a card in the shared 2 / 3 / 4 column product grid. */
+export const PRODUCT_GRID_SIZES = "(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
+
+/** Shared product grid: 2 columns on phones, 3 on tablets, 4 on laptops. */
+export const productGrid = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4";
+
+/**
+ * The one product tile used everywhere: 4:5 photo, name, price. No hover
+ * lift or zoom; the name underlines on hover/focus.
+ */
+export function ProductCard({ product }: { product: ProductCardData }) {
   return (
-    <Link
-      href={`/productos/${product.slug}`}
-      className="group flex flex-col gap-3 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-    >
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-secondary shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-primary/15">
+    <Link href={`/productos/${product.slug}`} className="group flex flex-col gap-3 rounded-lg">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-secondary">
         <ProductImage
           src={product.imagePath ? productImageUrl(product.imagePath) : null}
           alt={product.imageAlt || product.name}
           fill
-          priority={priority}
-          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          sizes={PRODUCT_GRID_SIZES}
+          className="object-cover"
           fallback={{
             silhouette: silhouetteForCategory(product.category ?? ""),
             tone: toneForKey(product.slug),
           }}
         />
         {product.soldOut && (
-          <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground backdrop-blur">
+          <span className="absolute left-2 top-2 rounded-full bg-card px-2.5 py-1 text-xs font-medium text-foreground">
             Agotado
           </span>
         )}
       </div>
       <div className="flex flex-col gap-0.5">
-        {product.category && (
-          <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
-            {product.category}
-          </p>
-        )}
-        <p className="text-sm text-foreground">{product.name}</p>
+        <p className="text-sm leading-snug text-foreground underline-offset-4 group-hover:underline sm:text-base">
+          {product.name}
+        </p>
         {product.priceFromCopMinor != null && (
           <p className="text-sm text-muted-foreground">
-            Desde {formatCop(product.priceFromCopMinor)}
+            Desde <span className="font-medium text-foreground">{formatCop(product.priceFromCopMinor)}</span>
           </p>
         )}
       </div>
