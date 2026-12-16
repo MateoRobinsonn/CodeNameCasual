@@ -23,9 +23,11 @@ const supabaseProjectRef = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 const isProd = process.env.NODE_ENV === "production";
 
-// Wompi's hosted checkout is reached via a full-page redirect
-// (lib/payments/wompi.ts buildCheckoutUrl), not an iframe/fetch/form-post,
-// so it needs no CSP allowance yet. If a Wompi JS widget or iframe is added
+// Wompi's hosted checkout is reached by navigating to checkout.wompi.co
+// (lib/payments/wompi.ts buildCheckoutUrl), not an iframe/fetch. The only
+// allowance it needs is form-action: the "Intentar de nuevo" button posts to
+// a Server Action that redirects to the checkout, and browsers apply
+// form-action to that redirect. If a Wompi JS widget or iframe is added
 // later, extend script-src/frame-src/connect-src with checkout.wompi.co then.
 const cspDirectives = [
   "default-src 'self'",
@@ -40,7 +42,7 @@ const cspDirectives = [
   `connect-src 'self' https://*.supabase.co wss://*.supabase.co`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://checkout.wompi.co",
   "object-src 'none'",
 ];
 // Dev serves plain HTTP; upgrade-insecure-requests would make the browser
