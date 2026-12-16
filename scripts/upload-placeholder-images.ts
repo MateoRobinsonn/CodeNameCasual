@@ -1,22 +1,38 @@
-// Development helper: the seed catalog (supabase/seed.sql) points at
-// product-images/placeholder/*.jpg, but those files were never uploaded, so
-// Supabase Storage answers 400 "Object not found" and next/image logs
-// "upstream image response failed". This script generates soft gradient
-// placeholders and uploads one for every product_images row under
-// placeholder/ whose file is missing. Real photography uploaded from the
-// admin replaces them; nothing outside placeholder/ is touched.
+// Development helper: uploads the pictures for the seed catalog
+// (supabase/seed.sql) to the product-images bucket, at the exact paths the
+// seed's product_images rows point to. Without them Supabase Storage answers
+// "Object not found" and the storefront shows its built-in line-art
+// placeholder instead.
 //
-// Usage:
-//   node --env-file=.env.local scripts/upload-placeholder-images.ts
+// What gets uploaded is listed in supabase/seed-images.json:
+//   - "photo": a stock photo from public/demo/ (uploaded as JPEG);
+//   - "silhouette"/"tone": a line-art PNG drawn by scripts/placeholder-art.ts.
+// Older seeds used placeholder/... paths; any such row still in the database
+// gets a plain gradient PNG, as before.
+//
+// Only missing files are uploaded; existing files are never overwritten, and
+// nothing outside seed/ and placeholder/ is touched. Real photography uploaded
+// from the admin panel lives under <product-id>/ and replaces these.
+//
+// Usage (after `npm run db:seed`):
+//   npm run seed:images
+//   (= node --env-file=.env.local scripts/upload-placeholder-images.ts)
 
+import { readFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
 import { createAdminClient } from "../lib/supabase/admin.ts";
+import { lineArtPng, WIDTH, HEIGHT } from "./placeholder-art.ts";
+import type { Silhouette, Tone } from "../lib/demo/silhouettes.ts";
 
 const BUCKET = "product-images";
-const WIDTH = 800;
-const HEIGHT = 1000;
+const repoRoot = new URL("../", import.meta.url);
 
-// Top/bottom colours per placeholder, cycling, in the storefront palette.
+type ManifestEntry = { photo: string } | { silhouette: Silhouette; tone: Tone };
+const manifest: Record<string, ManifestEntry> = JSON.parse(
+  readFileSync(new URL("supabase/seed-images.json", repoRoot), "utf8"),
+).images;
+
+// Top/bottom colours for legacy placeholder/ paths, in the storefront palette.
 const PALETTES: [number[], number[]][] = [
   [[246, 223, 228], [214, 150, 170]], // blush → rose
   [[236, 226, 220], [92, 52, 72]], //   champagne → plum
@@ -62,35 +78,51 @@ function gradientPng([top, bottom]: [number[], number[]]) {
   ]);
 }
 
+function fileFor(path: string, index: number): { body: Buffer; contentType: string } {
+  const entry = manifest[path];
+  if (entry && "photo" in entry) {
+    return { body: readFileSync(new URL(entry.photo, repoRoot)), contentType: "image/jpeg" };
+  }
+  if (entry) {
+    return { body: lineArtPng(entry.silhouette, entry.tone), contentType: "image/png" };
+  }
+  // Legacy placeholder/ row: the bucket allows image/png, and the stored
+  // content type is what browsers go by, so a .jpg extension is harmless.
+  return { body: gradientPng(PALETTES[index % PALETTES.length]), contentType: "image/png" };
+}
+
+async function listFolder(supabase: ReturnType<typeof createAdminClient>, folder: string) {
+  const { data, error } = await supabase.storage.from(BUCKET).list(folder, { limit: 1000 });
+  if (error) throw error;
+  return data.map((f) => `${folder}/${f.name}`);
+}
+
 async function main() {
   const supabase = createAdminClient();
 
   const { data: rows, error } = await supabase
     .from("product_images")
     .select("path")
-    .like("path", "placeholder/%")
+    .or("path.like.seed/%,path.like.placeholder/%")
     .order("path");
   if (error) throw error;
 
-  const { data: existing, error: listError } = await supabase.storage
-    .from(BUCKET)
-    .list("placeholder", { limit: 1000 });
-  if (listError) throw listError;
-  const present = new Set(existing.map((f) => `placeholder/${f.name}`));
+  const present = new Set([
+    ...(await listFolder(supabase, "seed")),
+    ...(await listFolder(supabase, "placeholder")),
+  ]);
 
   const missing = [...new Set(rows.map((r) => r.path))].filter((p) => !present.has(p));
   if (missing.length === 0) {
-    console.log("All placeholder images already exist.");
+    console.log("All seed images already exist.");
     return;
   }
 
   for (const [i, path] of missing.entries()) {
-    const png = gradientPng(PALETTES[i % PALETTES.length]);
-    // The bucket allows image/png; the stored content type is what browsers
-    // and next/image go by, so the .jpg in the seeded path is harmless.
+    const { body, contentType } = fileFor(path, i);
     const { error: uploadError } = await supabase.storage
       .from(BUCKET)
-      .upload(path, png, { contentType: "image/png", upsert: false });
+      .upload(path, body, { contentType, upsert: false });
     if (uploadError) throw new Error(`${path}: ${uploadError.message}`);
     console.log(`Uploaded ${path}`);
   }

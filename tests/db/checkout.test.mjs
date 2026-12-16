@@ -10,7 +10,7 @@ process.on("unhandledRejection", (e) => { console.error("FAIL:", e.message, e.wh
 // Runs the repo's migrations + seed in PGlite with a stubbed Supabase auth
 // schema, then exercises checkout/inventory/RLS behaviour.
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
@@ -37,12 +37,9 @@ await db.exec(`
   alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `);
 
-for (const f of [
-  "supabase/migrations/0001_init.sql",
-  "supabase/migrations/0002_storage.sql",
-  "supabase/migrations/0003_checkout_inventory_shipping.sql",
-  "supabase/seed.sql",
-]) {
+// Every migration in the folder, in order, then the seed.
+const migrations = readdirSync(`${repo}/supabase/migrations`).filter((f) => f.endsWith(".sql")).sort();
+for (const f of [...migrations.map((m) => `supabase/migrations/${m}`), "supabase/seed.sql"]) {
   try { await db.exec(read(f).replace(/create extension if not exists "pgcrypto";/, "")); } catch (e) { console.error("FAILED", f, e.message, e.where ?? "", e.position ?? ""); process.exit(1); }
   console.log("applied", f);
 }
@@ -70,7 +67,11 @@ const createOrder = (items, b, ref) =>
   as(SERVICE, "service_role", () =>
     db.query(`select * from create_order($1::jsonb, $2::jsonb, 'wompi', $3, 30)`, [JSON.stringify(items), JSON.stringify(b), ref]));
 
-const { rows: variants } = await db.query(`select id, sku, stock_on_hand, price_cop_minor from variants order by sku`);
+// The seed ships demo shipping rates; this test starts from "none configured".
+await db.exec(`delete from shipping_rates`);
+
+// Purchasable seed variants with enough stock for the scenarios below.
+const { rows: variants } = await db.query(`select v.id, v.sku, v.stock_on_hand, v.price_cop_minor from variants v join products p on p.id = v.product_id where p.status = 'published' and v.active and v.stock_on_hand >= 5 order by v.sku`);
 const v = variants[0];
 
 // 1. No shipping configured -> refuse
