@@ -1,21 +1,10 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { ProductCardData } from "@/components/product-card";
+import { CATEGORY_ORDER } from "@/lib/categories";
 import { isSizeGuideKey, type SizeGuideKey } from "@/lib/size-guides";
 
-/**
- * Storefront categories, in the order chips and homepage sections show them.
- * products.category is free text (the admin suggests these names); any other
- * category the seller types still appears, after these.
- */
-export const CATEGORY_ORDER = [
-  "Brasieres",
-  "Panties",
-  "Conjuntos",
-  "Bodies",
-  "Pijamas",
-  "Batas",
-] as const;
+export { CATEGORY_ORDER };
 
 export const SORT_OPTIONS = [
   { value: "nuevos", label: "Más nuevos" },
