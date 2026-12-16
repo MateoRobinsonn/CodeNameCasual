@@ -23,10 +23,34 @@ const supabaseProjectRef = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 const isProd = process.env.NODE_ENV === "production";
 
-// Wompi's hosted checkout is reached via a full-page redirect
-// (lib/payments/wompi.ts buildCheckoutUrl), not an iframe/fetch/form-post,
-// so it needs no CSP allowance yet. If a Wompi JS widget or iframe is added
-// later, extend script-src/frame-src/connect-src with checkout.wompi.co then.
+// Content-Security-Policy: a static header, the "Without Nonces" option in
+// node_modules/next/dist/docs/app/guides/content-security-policy.md.
+// A nonce-based CSP would force every page into dynamic rendering (no static
+// pages, no CDN cache) for little gain here: the site renders no
+// user-supplied HTML and loads no third-party scripts. Scripts are therefore
+// limited to our own origin plus the inline bootstrap scripts Next emits
+// ('unsafe-inline'). Revisit (nonces via proxy.ts) if third-party scripts
+// such as analytics or a chat widget are ever added.
+//
+// Supabase: only this project's own origin (Storage images, auth/data calls
+// from the browser). When the URL isn't known at build time (CI, demo mode)
+// nothing is loaded from Supabase anyway, so the wildcard is a safe fallback.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  : undefined;
+const supabaseOrigin = supabaseUrl?.origin ?? "https://*.supabase.co";
+const supabaseRealtime = supabaseUrl
+  ? `${supabaseUrl.protocol === "https:" ? "wss" : "ws"}://${supabaseUrl.host}`
+  : "wss://*.supabase.co";
+
+// Wompi: the buyer leaves for Wompi's hosted checkout with a full-page
+// redirect (lib/payments/wompi.ts). form-action also governs redirects that
+// follow a form submission (e.g. a Server Action posted before JavaScript
+// loads that answers with a redirect), so Wompi's checkout origin is listed
+// there. No Wompi script, iframe or fetch runs on our pages; if a Wompi JS
+// widget is ever added, extend script-src/frame-src/connect-src too.
+const WOMPI_CHECKOUT_ORIGIN = "https://checkout.wompi.co";
+
 const cspDirectives = [
   "default-src 'self'",
   // 'unsafe-eval' only in dev: Next/React's Fast Refresh and error-overlay
@@ -35,13 +59,15 @@ const cspDirectives = [
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   // blob: lets the admin photo picker preview a photo before uploading it.
-  `img-src 'self' data: blob: https://*.supabase.co`,
+  `img-src 'self' data: blob: ${supabaseOrigin}`,
   "font-src 'self' data:",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co`,
+  `connect-src 'self' ${supabaseOrigin} ${supabaseRealtime}`,
+  "frame-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  `form-action 'self' ${WOMPI_CHECKOUT_ORIGIN}`,
   "object-src 'none'",
+  "manifest-src 'self'",
 ];
 // Dev serves plain HTTP; upgrade-insecure-requests would make the browser
 // rewrite every asset/navigation request to https:// and fail to connect.
