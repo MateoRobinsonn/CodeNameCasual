@@ -109,6 +109,20 @@ for (const path of paths) {
 }
 ok(`all ${paths.length} seeded image paths are in seed-images.json`);
 
+// Re-running the seed replaces stale seed image rows of the sample products,
+// but keeps photos the seller uploaded herself (<product-id>/... paths).
+const sample = "00000000-0000-0000-0000-000000000004";
+await db.query(`insert into product_images (product_id, path, sort_order, alt_text) values
+  ($1, 'seed/brasier-algodon-calado-marfil-1.jpg', 5, 'old seed row'),
+  ($1, 'placeholder/old.jpg', 6, 'older seed row'),
+  ($1, $1 || '/foto-propia.jpg', 7, 'seller photo')`, [sample]);
+await apply("supabase/seed.sql");
+const sampleImages = (await db.query(`select path from product_images where product_id = $1 order by sort_order`, [sample])).rows.map((r) => r.path);
+assert.deepEqual(sampleImages, ["seed/v2/brasier-triangular-algodon-marfil-1.jpg", `${sample}/foto-propia.jpg`]);
+await db.query(`delete from product_images where path = $1`, [`${sample}/foto-propia.jpg`]);
+assert.deepEqual(await counts(), before);
+ok("re-running the seed drops stale seed image rows and keeps the seller's own photos");
+
 // ---------------------------------------------------------------------------
 // 2. Visitors see only published catalog data
 // ---------------------------------------------------------------------------

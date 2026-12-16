@@ -5,7 +5,8 @@
 // placeholder instead.
 //
 // What gets uploaded is listed in supabase/seed-images.json:
-//   - "photo": a stock photo from public/demo/ (uploaded as JPEG);
+//   - "photo": a sample stock photo from supabase/seed-images/ (uploaded as
+//     JPEG; credits in docs/CREDITOS-FOTOS.md);
 //   - "silhouette"/"tone": a line-art PNG drawn by scripts/placeholder-art.ts.
 // Older seeds used placeholder/... paths; any such row still in the database
 // gets a plain gradient PNG, as before.
@@ -97,6 +98,9 @@ async function listFolder(supabase: ReturnType<typeof createAdminClient>, folder
   return data.map((f) => `${folder}/${f.name}`);
 }
 
+/** Parent folder of a storage path: "seed/v2/a.jpg" -> "seed/v2". */
+const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
+
 async function main() {
   const supabase = createAdminClient();
 
@@ -107,12 +111,15 @@ async function main() {
     .order("path");
   if (error) throw error;
 
-  const present = new Set([
-    ...(await listFolder(supabase, "seed")),
-    ...(await listFolder(supabase, "placeholder")),
-  ]);
+  // Storage lists one folder level at a time, so list every folder the rows
+  // use (seed/, seed/v2/, placeholder/).
+  const paths = [...new Set(rows.map((r) => r.path))];
+  const present = new Set<string>();
+  for (const folder of new Set(paths.map(folderOf))) {
+    for (const p of await listFolder(supabase, folder)) present.add(p);
+  }
 
-  const missing = [...new Set(rows.map((r) => r.path))].filter((p) => !present.has(p));
+  const missing = paths.filter((p) => !present.has(p));
   if (missing.length === 0) {
     console.log("All seed images already exist.");
     return;
