@@ -38,7 +38,7 @@ export default async function HomePage() {
         <section aria-labelledby="categorias-title" className="py-12 sm:py-16">
           <Container>
             <SectionHeader id="categorias-title" title="Compra por categoría" />
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-6">
+            <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-6 lg:grid-cols-6">
               {CATEGORY_ORDER.map((category) => (
                 <li key={category}>
                   <Link href={categoryHref(category)} className="group flex flex-col gap-3 rounded-lg">
@@ -47,11 +47,11 @@ export default async function HomePage() {
                         src={CATEGORY_IMAGES[category]}
                         alt=""
                         fill
-                        sizes="(min-width: 1280px) 190px, (min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
+                        sizes="(min-width: 1280px) 190px, (min-width: 1024px) 16vw, 33vw"
                         className="object-cover"
                       />
                     </div>
-                    <span className="text-base text-foreground underline-offset-4 group-hover:underline">
+                    <span className="text-sm text-foreground underline-offset-4 group-hover:underline sm:text-base">
                       {category}
                     </span>
                   </Link>

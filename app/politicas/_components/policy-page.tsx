@@ -43,7 +43,7 @@ export function PolicyPage({
       <SiteHeader />
       <PageMain>
         <div className="grid gap-10 lg:grid-cols-12">
-          <article className="min-w-0 lg:col-span-8 lg:col-start-5">
+          <article className="min-w-0 lg:col-span-9 lg:col-start-4">
             {draft && <DraftNotice />}
             <h1 className={pageTitle}>{title}</h1>
             <p className="mt-2 text-sm text-muted-foreground">Última actualización: {updated}</p>

@@ -54,7 +54,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader catalogTools={false} />
       <PageMain>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <h1 className={pageTitle}>Catálogo</h1>

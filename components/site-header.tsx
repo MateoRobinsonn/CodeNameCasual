@@ -8,8 +8,11 @@ import { cn } from "@/lib/utils";
  * Compact sticky header. Phones: logo, search and cart on one row, category
  * chips scrolling sideways underneath. Laptops: everything on one row.
  * Static (no data fetching), so it never slows a page down.
+ *
+ * The catalog page has its own search and category filter, so it passes
+ * catalogTools={false} to avoid showing the same controls twice.
  */
-export function SiteHeader() {
+export function SiteHeader({ catalogTools = true }: { catalogTools?: boolean } = {}) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
       <Container className="flex flex-wrap items-center gap-x-6 lg:flex-nowrap">
@@ -23,7 +26,10 @@ export function SiteHeader() {
         {/* Not named "Categorías": that name belongs to the catalog's filter. */}
         <nav
           aria-label="Comprar por categoría"
-          className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto scrollbar-none sm:-mx-6 sm:w-[calc(100%+3rem)] lg:order-none lg:mx-0 lg:w-auto lg:flex-1"
+          className={cn(
+            "order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto scrollbar-none sm:-mx-6 sm:w-[calc(100%+3rem)] lg:order-none lg:mx-0 lg:block lg:w-auto lg:flex-1",
+            !catalogTools && "hidden",
+          )}
         >
           <ul className="flex gap-2 px-4 pb-3 sm:px-6 lg:gap-1 lg:px-0 lg:pb-0">
             <li>
@@ -38,27 +44,31 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
-          <form action="/productos" method="get" role="search" className="hidden xl:block">
-            <label htmlFor="header-search" className="sr-only">
-              Buscar en la tienda
-            </label>
-            <input
-              id="header-search"
-              type="search"
-              name="q"
-              maxLength={80}
-              placeholder="Buscar"
-              enterKeyHint="search"
-              className={cn(inputClass, "h-11 w-48 rounded-full")}
-            />
-          </form>
-          <Link
-            href="/productos#buscar"
-            aria-label="Buscar en la tienda"
-            className="inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-secondary xl:hidden"
-          >
-            <SearchIcon />
-          </Link>
+          {catalogTools && (
+            <>
+              <form action="/productos" method="get" role="search" className="hidden xl:block">
+                <label htmlFor="header-search" className="sr-only">
+                  Buscar en la tienda
+                </label>
+                <input
+                  id="header-search"
+                  type="search"
+                  name="q"
+                  maxLength={80}
+                  placeholder="Buscar"
+                  enterKeyHint="search"
+                  className={cn(inputClass, "h-11 w-48 rounded-full")}
+                />
+              </form>
+              <Link
+                href="/productos#buscar"
+                aria-label="Buscar en la tienda"
+                className="inline-flex size-11 items-center justify-center rounded-full text-foreground hover:bg-secondary xl:hidden"
+              >
+                <SearchIcon />
+              </Link>
+            </>
+          )}
           <CartLink />
         </div>
       </Container>
