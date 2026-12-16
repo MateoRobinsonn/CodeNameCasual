@@ -41,6 +41,7 @@ for (const f of [
   "supabase/migrations/0001_init.sql",
   "supabase/migrations/0002_storage.sql",
   "supabase/migrations/0003_checkout_inventory_shipping.sql",
+  "supabase/migrations/0006_notifications_updated_at.sql",
   "supabase/seed.sql",
 ]) {
   try { await db.exec(read(f).replace(/create extension if not exists "pgcrypto";/, "")); } catch (e) { console.error("FAILED", f, e.message, e.where ?? "", e.position ?? ""); process.exit(1); }
@@ -182,5 +183,14 @@ assert.equal(edit.reason, "admin_edit"); assert.equal(edit.actor, "11111111-1111
 
 // 14. Product with orders can't be hard-deleted
 await expectError(as(ADMIN, "authenticated", () => db.query(`delete from products where id=(select product_id from variants where id=$1)`, [v.id])), /foreign key|violates/, "ordered product cannot be hard-deleted");
+
+// 15. Notification claims record when they last changed (stale-claim recovery, 0006)
+await db.query(`insert into notifications (order_id, recipient_type, channel, template, updated_at) values ($1, 'seller', 'email', 'seller_order_paid', now() - interval '1 hour')`, [orderId]);
+const staleBefore = (await db.query(`select updated_at < now() - interval '30 minutes' stale from notifications where order_id=$1 and template='seller_order_paid'`, [orderId])).rows[0];
+assert.equal(staleBefore.stale, true);
+await as(SERVICE, "service_role", () => db.query(`update notifications set status='sending', attempts=attempts+1 where order_id=$1 and template='seller_order_paid'`, [orderId]));
+const claim = (await db.query(`select status, attempts, updated_at > now() - interval '1 minute' fresh from notifications where order_id=$1 and template='seller_order_paid'`, [orderId])).rows[0];
+assert.deepEqual([claim.status, claim.attempts, claim.fresh], ["sending", 1, true]); ok("claiming a notification bumps updated_at");
+assert.equal((await as(ANON, "anon", () => db.query(`select * from notifications`))).rows.length, 0); ok("anon sees no notifications");
 
 console.log("\nALL TESTS PASSED");
