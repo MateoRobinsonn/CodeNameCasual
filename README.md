@@ -94,8 +94,10 @@ read `.env.local` and run against your real catalog; in CI they run with no
 secrets (empty catalog). `E2E_BASE_URL=https://… npm run test:e2e` points them
 at an already deployed URL, such as a Vercel preview.
 
-`npm run seed:images` uploads soft placeholder photos for seeded
-`placeholder/…` image paths that are missing from Storage (dev only).
+`npm run seed:images` uploads the seed catalog's **sample** stock photos
+(`supabase/seed-images/`, stored under `seed/v2/…`) that are missing from
+Storage (dev only). They must be replaced by the seller's own photos before
+launch; credits are in [docs/CREDITOS-FOTOS.md](docs/CREDITOS-FOTOS.md).
 
 ## Development workflow
 
