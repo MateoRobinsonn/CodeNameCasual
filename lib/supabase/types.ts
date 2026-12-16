@@ -49,6 +49,11 @@ export interface Database {
           status: ProductStatus;
           created_at: string;
           updated_at: string;
+          // 0005_product_details
+          material: string;
+          care_instructions: string;
+          size_guide: "brasier" | "panty" | "prenda" | null;
+          featured: boolean;
         };
         Insert: Partial<Database["public"]["Tables"]["products"]["Row"]> & {
           slug: string;
@@ -90,6 +95,11 @@ export interface Database {
           price_cop_minor: number;
           stock_on_hand: number;
           active: boolean;
+          // 0005_product_details
+          weight_grams: number | null;
+          length_cm: number | null;
+          width_cm: number | null;
+          height_cm: number | null;
         };
         Insert: Partial<Database["public"]["Tables"]["variants"]["Row"]> & {
           product_id: string;

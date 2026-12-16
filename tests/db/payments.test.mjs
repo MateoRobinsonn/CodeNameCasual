@@ -9,7 +9,7 @@
 // apply_payment_event.
 process.on("unhandledRejection", (e) => { console.error("FAIL:", e.message, e.where ?? ""); process.exit(1); });
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
@@ -36,13 +36,9 @@ await db.exec(`
   alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `);
 
-for (const f of [
-  "supabase/migrations/0001_init.sql",
-  "supabase/migrations/0002_storage.sql",
-  "supabase/migrations/0003_checkout_inventory_shipping.sql",
-  "supabase/migrations/0004_payment_processing.sql",
-  "supabase/seed.sql",
-]) {
+// Every migration in the folder, in order, then the seed.
+const migrations = readdirSync(`${repo}/supabase/migrations`).filter((f) => f.endsWith(".sql")).sort();
+for (const f of [...migrations.map((m) => `supabase/migrations/${m}`), "supabase/seed.sql"]) {
   try { await db.exec(read(f).replace(/create extension if not exists "pgcrypto";/, "")); } catch (e) { console.error("FAILED", f, e.message, e.where ?? "", e.position ?? ""); process.exit(1); }
   console.log("applied", f);
 }
@@ -66,7 +62,8 @@ async function expectError(promise, pattern, label) {
 }
 const ok = (label) => console.log("ok  -", label);
 
-await db.exec(`insert into shipping_rates (department, rate_cop_minor) values ('*', 1000000)`);
+// The seed ships demo rates; replace them with one known flat rate.
+await db.exec(`delete from shipping_rates; insert into shipping_rates (department, rate_cop_minor) values ('*', 1000000)`);
 
 let buyerN = 0;
 const buyer = () => { buyerN += 1; return { name: "Ana Pérez", phone: `31${String(buyerN).padStart(8, "0")}`, email: `pay${buyerN}@example.com`, department: "Antioquia", municipality: "Medellín", address: "Calle 1 # 2-3", notes: "" }; };
@@ -96,7 +93,8 @@ const activeHolds = async (orderId) => (await db.query(`select count(*)::int n f
 const setStock = (id, n) => db.query(`update variants set stock_on_hand=$2 where id=$1`, [id, n]);
 const expireHolds = (orderId) => db.query(`update inventory_reservations set expires_at = now() - interval '1 minute' where order_id=$1`, [orderId]);
 
-const { rows: variants } = await db.query(`select id from variants order by sku`);
+// Only purchasable variants: the seed also has draft/archived products and sold-out sizes.
+const { rows: variants } = await db.query(`select v.id from variants v join products p on p.id = v.product_id where p.status = 'published' and v.active order by v.sku`);
 const [va, vb, vc, vd, ve] = variants.map((v) => v.id);
 
 // 1. Permissions --------------------------------------------------------------

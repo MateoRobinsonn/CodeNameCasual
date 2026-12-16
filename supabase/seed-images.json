@@ -1,0 +1,23 @@
+{
+  "$comment": "Files for the seed catalog's product_images paths (supabase/seed.sql). `npm run seed:images` uploads each missing one to the product-images bucket. \"photo\": a stock photo from public/demo/ (Pexels, free for commercial use). \"silhouette\"/\"tone\": a line-art placeholder drawn by scripts/placeholder-art.ts.",
+  "images": {
+    "seed/brasier-algodon-calado-marfil-1.jpg": { "photo": "public/demo/bra-blanca-encaje.jpg" },
+    "seed/bralette-tul-negro-1.jpg": { "photo": "public/demo/bra-negro-sheer.jpg" },
+    "seed/brasier-push-up-nude-1.png": { "silhouette": "bra", "tone": "terracotta" },
+    "seed/panty-clasico-lunares-1.jpg": { "photo": "public/demo/panty-lunares.jpg" },
+    "seed/trio-panties-algodon-1.jpg": { "photo": "public/demo/panty-trio-pastel.jpg" },
+    "seed/tanga-encaje-1.png": { "silhouette": "brief", "tone": "blush" },
+    "seed/conjunto-encaje-rosa-1.jpg": { "photo": "public/demo/conjunto-rosa-encaje.jpg" },
+    "seed/conjunto-encaje-rosa-2.png": { "silhouette": "set", "tone": "blush" },
+    "seed/conjunto-nube-blanco-1.jpg": { "photo": "public/demo/conjunto-blanco-azul.jpg" },
+    "seed/conjunto-satin-vino-1.png": { "silhouette": "set", "tone": "terracotta" },
+    "seed/body-negro-clasico-1.png": { "silhouette": "bodysuit", "tone": "sage" },
+    "seed/body-encaje-champana-1.png": { "silhouette": "bodysuit", "tone": "cream" },
+    "seed/body-encaje-champana-2.png": { "silhouette": "bodysuit", "tone": "blush" },
+    "seed/pijama-satinada-vino-1.png": { "silhouette": "pajama", "tone": "terracotta" },
+    "seed/pijama-algodon-short-1.png": { "silhouette": "pajama", "tone": "sage" },
+    "seed/pijama-satin-manga-larga-1.png": { "silhouette": "pajama", "tone": "cream" },
+    "seed/bata-kimono-satin-1.png": { "silhouette": "robe", "tone": "blush" },
+    "seed/bata-termica-polar-1.png": { "silhouette": "robe", "tone": "sage" }
+  }
+}
