@@ -4,6 +4,13 @@ import { notFound, redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import {
+  PageMain,
+  card as cardBase,
+  pageTitle,
+  primaryButton as primaryBase,
+  secondaryButton as secondaryBase,
+} from "@/components/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { orderStatusPath, verifyOrderAccessToken } from "@/lib/orders/access";
 import { FULFILLMENT_LABELS } from "@/lib/orders/status";
@@ -32,11 +39,9 @@ const NOTICES: Record<string, string> = {
   error: "No pudimos iniciar el pago. Intenta de nuevo en un momento.",
 };
 
-const primaryButton =
-  "flex h-14 w-full items-center justify-center rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground hover:opacity-90 sm:w-auto";
-const secondaryButton =
-  "flex h-12 w-full items-center justify-center rounded-full border border-foreground/20 px-6 text-sm font-semibold text-foreground hover:bg-secondary sm:w-auto";
-const card = "mt-6 flex flex-col gap-3 rounded-[1.25rem] border border-border bg-card p-5";
+const primaryButton = `${primaryBase} min-h-14 w-full sm:w-auto`;
+const secondaryButton = `${secondaryBase} w-full sm:w-auto`;
+const card = `${cardBase} flex flex-col gap-3 p-5 sm:p-6`;
 
 function formatTime(iso: string) {
   return new Intl.DateTimeFormat("es-CO", {
@@ -158,178 +163,187 @@ export default async function OrderStatusPage({
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+      <PageMain>
         <p className="text-sm text-muted-foreground">Pedido {order.order_number}</p>
-        <h1 className="mt-2 font-display text-4xl text-foreground sm:text-5xl">
-          {heading(state, order.fulfillment_status)}
-        </h1>
+        <h1 className={`${pageTitle} mt-1`}>{heading(state, order.fulfillment_status)}</h1>
 
-        {notice && (
-          <p role="alert" className="mt-6 rounded-[1.25rem] border border-primary/40 bg-primary/10 p-4 text-sm text-primary">
-            {notice}
-          </p>
-        )}
+        <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+          <div className="flex flex-col gap-4 lg:col-span-7">
 
-        {provider?.isTestMode && (state.kind === "pay" || state.kind === "start" || state.kind === "processing") && (
-          <p className="mt-6 rounded-[1.25rem] border-2 border-dashed border-amber-500 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
-            Modo de pruebas: el pago es simulado y no se cobra dinero.
-          </p>
-        )}
-
-        {(state.kind === "pay" || state.kind === "start" || state.kind === "unavailable") && (
-          <div className={card}>
-            <p className="text-sm text-card-foreground">
-              Reservamos tus productos hasta las {formatTime(state.holdUntil)}.
-              Completa el pago antes de esa hora.
-            </p>
-            {checkoutHref && (
-              <a href={checkoutHref} className={primaryButton}>
-                Pagar ahora · {formatCop(state.kind === "pay" ? state.checkout.amountCopMinor : order.total_cop_minor)}
-              </a>
-            )}
-            {state.kind === "start" && startForm(`Pagar ahora · ${formatCop(order.total_cop_minor)}`)}
-            {state.kind === "unavailable" && (
-              <button
-                type="button"
-                disabled
-                className="h-14 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground opacity-40"
-              >
-                Pago en línea próximamente
-              </button>
-            )}
-            {state.kind !== "unavailable" && (
-              <p className="text-xs text-muted-foreground">
-                Pagas en la página segura de nuestro proveedor de pagos. Nunca vemos los datos de tu tarjeta.
+            {notice && (
+              <p role="alert" className="rounded-lg border border-primary/30 bg-accent p-4 text-sm text-primary">
+                {notice}
               </p>
             )}
-          </div>
-        )}
 
-        {state.kind === "processing" && (
-          <div className={card}>
-            <p className="text-sm text-card-foreground">
-              Tu banco o Nequi todavía está procesando el pago. Esto puede tardar unos minutos;
-              apartamos tus productos mientras tanto. No vuelvas a pagar: te confirmamos aquí y por correo.
-            </p>
-            <Link href={ownPath} className={secondaryButton} prefetch={false}>
-              Actualizar estado
-            </Link>
-            {simulatorHref && (
-              <a href={simulatorHref} className={secondaryButton}>
-                Abrir el simulador de pago
-              </a>
+            {provider?.isTestMode && (state.kind === "pay" || state.kind === "start" || state.kind === "processing") && (
+              <p className="rounded-lg border-2 border-dashed border-amber-500 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+                Modo de pruebas: el pago es simulado y no se cobra dinero.
+              </p>
             )}
-          </div>
-        )}
 
-        {state.kind === "declined" && (
-          <div className={card}>
-            <p className="text-sm text-card-foreground">
-              Tu banco o el medio de pago rechazó la transacción y no se te cobró.
-              {state.canRetry
-                ? " Puedes intentarlo de nuevo, con el mismo u otro medio de pago."
-                : " El tiempo para pagar este pedido terminó; puedes hacer un pedido nuevo desde el catálogo."}
-            </p>
-            {state.canRetry ? (
-              startForm("Intentar de nuevo")
-            ) : (
-              <Link href="/productos" className={secondaryButton}>
-                Ver catálogo
-              </Link>
+            {(state.kind === "pay" || state.kind === "start" || state.kind === "unavailable") && (
+              <div className={card}>
+                <p className="text-sm text-card-foreground">
+                  Reservamos tus productos hasta las {formatTime(state.holdUntil)}.
+                  Completa el pago antes de esa hora.
+                </p>
+                {checkoutHref && (
+                  <a href={checkoutHref} className={primaryButton}>
+                    Pagar ahora · {formatCop(state.kind === "pay" ? state.checkout.amountCopMinor : order.total_cop_minor)}
+                  </a>
+                )}
+                {state.kind === "start" && startForm(`Pagar ahora · ${formatCop(order.total_cop_minor)}`)}
+                {state.kind === "unavailable" && (
+                  <button
+                    type="button"
+                    disabled
+                    className={primaryButton}
+                  >
+                    Pago en línea próximamente
+                  </button>
+                )}
+                {state.kind !== "unavailable" && (
+                  <p className="text-xs text-muted-foreground">
+                    Pagas en la página segura de nuestro proveedor de pagos. Nunca vemos los datos de tu tarjeta.
+                  </p>
+                )}
+              </div>
             )}
-          </div>
-        )}
 
-        {state.kind === "paid" && order.fulfillment_status === "paid" && (
-          <p className={`${card} text-sm text-card-foreground`}>
-            ¡Gracias! Confirmamos tu pago. Estamos preparando tu pedido en un empaque discreto y
-            te avisaremos por correo cuando lo enviemos.
-          </p>
-        )}
-
-        {state.kind === "paid_review" && (
-          <p className={`${card} text-sm text-card-foreground`}>
-            Recibimos tu pago, pero uno de tus productos se agotó mientras se confirmaba.
-            Te contactaremos para devolverte el dinero o acordar un cambio.
-          </p>
-        )}
-
-        {state.kind === "refunded" && (
-          <p className={`${card} text-sm text-card-foreground`}>
-            Anulamos el pago de este pedido. Si pagaste con tarjeta, el dinero vuelve a tu cuenta
-            según los tiempos de tu banco.
-          </p>
-        )}
-
-        {state.kind === "canceled" && (
-          <p className={`${card} text-sm text-card-foreground`}>
-            Este pedido se canceló y liberamos los productos. Si tienes dudas, escríbenos.
-          </p>
-        )}
-
-        {state.kind === "expired" && (
-          <p className={`${card} text-sm text-card-foreground`}>
-            El tiempo para pagar este pedido terminó y liberamos los productos.
-            Puedes hacer un pedido nuevo desde el catálogo.
-          </p>
-        )}
-
-        {order.shipments?.guide_number && (
-          <div className="mt-6 rounded-[1.25rem] border border-border bg-card p-5 text-sm">
-            <p className="text-card-foreground">
-              Enviado con Inter Rapidísimo · Guía{" "}
-              <strong>{order.shipments.guide_number}</strong>
-            </p>
-            {order.shipments.tracking_url && (
-              <a
-                href={order.shipments.tracking_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-block text-primary underline"
-              >
-                Rastrear envío
-              </a>
+            {state.kind === "processing" && (
+              <div className={card}>
+                <p className="text-sm text-card-foreground">
+                  Tu banco o Nequi todavía está procesando el pago. Esto puede tardar unos minutos;
+                  apartamos tus productos mientras tanto. No vuelvas a pagar: te confirmamos aquí y por correo.
+                </p>
+                <Link href={ownPath} className={secondaryButton} prefetch={false}>
+                  Actualizar estado
+                </Link>
+                {simulatorHref && (
+                  <a href={simulatorHref} className={secondaryButton}>
+                    Abrir el simulador de pago
+                  </a>
+                )}
+              </div>
             )}
-          </div>
-        )}
 
-        <section className="mt-6 flex flex-col gap-3 rounded-[1.25rem] border border-border bg-card p-5 text-sm">
-          <ul className="flex flex-col gap-2">
-            {order.order_items.map((item) => (
-              <li key={item.id} className="flex justify-between gap-4">
-                <span className="text-card-foreground">
-                  {item.quantity} × {item.product_name}{" "}
-                  <span className="text-muted-foreground">
-                    ({item.size} · {item.color})
-                  </span>
-                </span>
-                <span>{formatCop(item.price_cop_minor * item.quantity)}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-col gap-1 border-t border-border pt-3">
-            <div className="flex justify-between text-muted-foreground">
-              <span>Subtotal</span>
-              <span>{formatCop(order.subtotal_cop_minor)}</span>
-            </div>
-            <div className="flex justify-between text-muted-foreground">
-              <span>Envío a {order.buyer_municipality}, {order.buyer_department}</span>
-              <span>{formatCop(order.shipping_cop_minor)}</span>
-            </div>
-            <div className="flex justify-between pt-1 text-base font-medium text-card-foreground">
-              <span>Total</span>
-              <span>{formatCop(order.total_cop_minor)}</span>
+            {state.kind === "declined" && (
+              <div className={card}>
+                <p className="text-sm text-card-foreground">
+                  Tu banco o el medio de pago rechazó la transacción y no se te cobró.
+                  {state.canRetry
+                    ? " Puedes intentarlo de nuevo, con el mismo u otro medio de pago."
+                    : " El tiempo para pagar este pedido terminó; puedes hacer un pedido nuevo desde el catálogo."}
+                </p>
+                {state.canRetry ? (
+                  startForm("Intentar de nuevo")
+                ) : (
+                  <Link href="/productos" className={secondaryButton}>
+                    Ver catálogo
+                  </Link>
+                )}
+              </div>
+            )}
+
+            {state.kind === "paid" && order.fulfillment_status === "paid" && (
+              <p className={`${card} text-sm text-card-foreground`}>
+                ¡Gracias! Confirmamos tu pago. Estamos preparando tu pedido en un empaque discreto y
+                te avisaremos por correo cuando lo enviemos.
+              </p>
+            )}
+
+            {state.kind === "paid_review" && (
+              <p className={`${card} text-sm text-card-foreground`}>
+                Recibimos tu pago, pero uno de tus productos se agotó mientras se confirmaba.
+                Te contactaremos para devolverte el dinero o acordar un cambio.
+              </p>
+            )}
+
+            {state.kind === "refunded" && (
+              <p className={`${card} text-sm text-card-foreground`}>
+                Anulamos el pago de este pedido. Si pagaste con tarjeta, el dinero vuelve a tu cuenta
+                según los tiempos de tu banco.
+              </p>
+            )}
+
+            {state.kind === "canceled" && (
+              <p className={`${card} text-sm text-card-foreground`}>
+                Este pedido se canceló y liberamos los productos. Si tienes dudas, escríbenos.
+              </p>
+            )}
+
+            {state.kind === "expired" && (
+              <p className={`${card} text-sm text-card-foreground`}>
+                El tiempo para pagar este pedido terminó y liberamos los productos.
+                Puedes hacer un pedido nuevo desde el catálogo.
+              </p>
+            )}
+
+            {order.shipments?.guide_number && (
+              <div className={`${card} text-sm`}>
+                <p className="text-card-foreground">
+                  Enviado con Inter Rapidísimo · Guía{" "}
+                  <strong>{order.shipments.guide_number}</strong>
+                </p>
+                {order.shipments.tracking_url && (
+                  <a
+                    href={order.shipments.tracking_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center self-start text-primary underline underline-offset-4"
+                  >
+                    Rastrear envío
+                  </a>
+                )}
+              </div>
+            )}
+
+          </div>
+
+          <div className="flex flex-col gap-6 lg:col-span-5">
+            <section aria-labelledby="resumen-title" className={`${card} text-sm`}>
+              <h2 id="resumen-title" className="text-lg font-medium text-card-foreground">
+                Resumen
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {order.order_items.map((item) => (
+                  <li key={item.id} className="flex justify-between gap-4">
+                    <span className="text-card-foreground">
+                      {item.quantity} × {item.product_name}{" "}
+                      <span className="text-muted-foreground">
+                        ({item.size} · {item.color})
+                      </span>
+                    </span>
+                    <span>{formatCop(item.price_cop_minor * item.quantity)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-col gap-1 border-t border-border pt-3">
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Subtotal</span>
+                  <span>{formatCop(order.subtotal_cop_minor)}</span>
+                </div>
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Envío a {order.buyer_municipality}, {order.buyer_department}</span>
+                  <span>{formatCop(order.shipping_cop_minor)}</span>
+                </div>
+                <div className="flex justify-between pt-1 text-base font-medium text-card-foreground">
+                  <span>Total</span>
+                  <span>{formatCop(order.total_cop_minor)}</span>
+                </div>
+              </div>
+            </section>
+
+            <div className="flex flex-col items-start gap-3 text-sm text-muted-foreground">
+              <p>Guarda este enlace para consultar tu pedido. ¿Dudas?</p>
+              <WhatsAppButton
+                message={`Hola, tengo una pregunta sobre mi pedido ${order.order_number}.`}
+              />
             </div>
           </div>
-        </section>
-
-        <div className="mt-8 flex flex-col items-start gap-2 text-sm text-muted-foreground">
-          <p>Guarda este enlace para consultar tu pedido. ¿Dudas?</p>
-          <WhatsAppButton
-            message={`Hola, tengo una pregunta sobre mi pedido ${order.order_number}.`}
-          />
         </div>
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );

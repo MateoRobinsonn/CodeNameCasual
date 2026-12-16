@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 export default function PaymentsPolicyPage() {
   return (
     <PolicyPage
+      path="/politicas/pagos"
       title="Pagos"
       updated="borrador, diciembre de 2026"
       intro={

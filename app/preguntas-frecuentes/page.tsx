@@ -15,17 +15,17 @@ const linkClass = "text-primary underline underline-offset-4";
 /** One question; native <details> so it works without JavaScript. */
 function Faq({ question, children }: { question: string; children: ReactNode }) {
   return (
-    <details className="group rounded-xl border border-border bg-card">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-lg border border-border bg-card">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 font-medium text-foreground [&::-webkit-details-marker]:hidden">
         {question}
         <span
           aria-hidden="true"
-          className="text-xl leading-none text-primary transition-transform group-open:rotate-45"
+          className="text-xl leading-none text-muted-foreground transition-transform group-open:rotate-45"
         >
           +
         </span>
       </summary>
-      <div className="flex flex-col gap-2 px-4 pb-4 text-foreground/85">{children}</div>
+      <div className="flex flex-col gap-2 border-t border-border px-4 pb-4 pt-3 text-foreground">{children}</div>
     </details>
   );
 }
@@ -33,6 +33,7 @@ function Faq({ question, children }: { question: string; children: ReactNode }) 
 export default function FaqPage() {
   return (
     <PolicyPage
+      path="/preguntas-frecuentes"
       title="Preguntas frecuentes"
       updated="borrador, diciembre de 2026"
       intro={<p>Lo que más nos preguntan. Si no encuentras tu respuesta, escríbenos.</p>}
