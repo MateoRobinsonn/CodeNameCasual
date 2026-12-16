@@ -13,12 +13,40 @@ import {
   secondaryButtonClass,
 } from "@/components/admin/ui";
 import { formatCop } from "@/lib/utils";
-import { advanceOrder, retryNotification, saveShipment } from "./actions";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
+import type { PaymentEventOutcome } from "@/lib/supabase/types";
+import {
+  advanceOrder,
+  cancelUnpaidOrder,
+  markReviewed,
+  retryNotification,
+  saveShipment,
+} from "./actions";
 
 const NEXT_STEP_LABEL: Record<string, string> = {
   preparing: "Marcar en preparación",
   shipped: "Marcar como enviado",
   delivered: "Marcar como entregado",
+};
+
+/** Plain-language result of each payment event, for the timeline. */
+const OUTCOME_LABEL: Record<PaymentEventOutcome, string> = {
+  paid: "Pago confirmado: pedido pagado y productos descontados del inventario",
+  already_paid: "Confirmación repetida (ya estaba pagado)",
+  paid_needs_review: "Pago confirmado, pero requiere tu revisión",
+  pending: "Pago en proceso en el banco (PSE/Nequi): reserva extendida",
+  declined: "Pago rechazado: productos liberados",
+  refunded: "Pago anulado o reembolsado",
+  amount_mismatch: "Monto distinto al del pedido: no se marcó como pagado",
+  duplicate: "Aviso repetido",
+  unknown_reference: "Referencia desconocida",
+  ignored: "Aviso fuera de orden (sin cambios)",
+};
+
+const SOURCE_LABEL: Record<string, string> = {
+  webhook: "aviso de Wompi",
+  return: "regreso de la clienta",
+  simulated: "simulador de pruebas",
 };
 
 const NOTIFICATION_STATUS: Record<string, string> = {
@@ -54,7 +82,7 @@ export default async function AdminOrderPage({
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "*, order_items(*), payments(provider, provider_reference, status, amount_cop_minor, updated_at), shipments(*), notifications(id, recipient_type, template, status, sent_at, attempts, last_error)",
+      "*, order_items(*), payments(id, provider, provider_reference, provider_transaction_id, status, amount_cop_minor, created_at, updated_at), payment_events(id, status, outcome, amount_cop_minor, reference, transaction_id, payload, created_at), shipments(*), notifications(id, recipient_type, template, status, sent_at, attempts, last_error)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -68,6 +96,12 @@ export default async function AdminOrderPage({
 
   const status = describeOrderStatus(order.fulfillment_status, order.payment_status);
   const needsGuide = nextSteps.includes("shipped") && !shipment?.guide_number;
+  const canCancel =
+    order.fulfillment_status === "awaiting_payment" && order.payment_status !== "approved";
+  const attempts = [...order.payments].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const timeline = [...order.payment_events].sort((a, b) =>
+    a.created_at.localeCompare(b.created_at),
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -84,6 +118,27 @@ export default async function AdminOrderPage({
       </div>
 
       <Notice error={error} ok={ok} />
+
+      {order.needs_review && (
+        <section
+          role="alert"
+          className="rounded-[1.25rem] border-2 border-primary bg-primary/10 p-5"
+        >
+          <h2 className="text-lg font-semibold text-primary">Este pedido necesita tu revisión</h2>
+          <p className="mt-2 text-base text-card-foreground">
+            {order.review_reason ?? "Revisa el pago de este pedido antes de enviarlo."}
+          </p>
+          <p className="mt-2 text-base text-muted-foreground">
+            Los reembolsos se hacen desde tu panel de Wompi. Cuando lo hayas resuelto, márcalo como revisado.
+          </p>
+          <form action={markReviewed} className="mt-4">
+            <input type="hidden" name="order_id" value={order.id} />
+            <button type="submit" className={secondaryButtonClass}>
+              Marcar como revisado
+            </button>
+          </form>
+        </section>
+      )}
 
       <Section title="Qué hacer ahora">
         <Badge tone={status.tone}>{status.label}</Badge>
@@ -109,6 +164,20 @@ export default async function AdminOrderPage({
           <p className="mt-3 text-base text-muted-foreground">
             Para marcarlo como enviado, primero guarda el número de guía más abajo.
           </p>
+        )}
+        {canCancel && (
+          <form action={cancelUnpaidOrder} className="mt-4">
+            <input type="hidden" name="order_id" value={order.id} />
+            <ConfirmSubmitButton
+              confirmMessage="¿Cancelar este pedido? Los productos apartados vuelven al inventario disponible."
+              className={`${secondaryButtonClass} w-full sm:w-auto`}
+            >
+              Cancelar pedido sin pagar
+            </ConfirmSubmitButton>
+            <p className="mt-2 text-base text-muted-foreground">
+              Solo si la clienta te dijo que no lo va a pagar. Si no haces nada, se cancela solo al vencer la reserva.
+            </p>
+          </form>
         )}
       </Section>
 
@@ -192,18 +261,63 @@ export default async function AdminOrderPage({
         </form>
       </Section>
 
-      <Section title="Pago">
-        {order.payments.length > 0 ? (
-          order.payments.map((p) => (
-            <dl key={p.provider_reference} className="flex flex-col gap-3 text-base">
-              <Row label="Estado" value={PAYMENT_LABELS[p.status]} />
-              <Row label="Monto" value={formatCop(p.amount_cop_minor)} />
-              <Row label="Proveedor" value={p.provider} />
-              <Row label="Referencia" value={p.provider_reference} />
-            </dl>
-          ))
+      <Section
+        title="Pago"
+        description="Solo Wompi (o el simulador de pruebas) cambia el estado del pago; aquí lo ves para estar tranquila."
+      >
+        <dl className="flex flex-col gap-3 text-base">
+          <Row label="Estado del pago" value={PAYMENT_LABELS[order.payment_status]} strong />
+        </dl>
+
+        {attempts.length > 0 ? (
+          <>
+            <h3 className="mt-5 text-base font-semibold text-card-foreground">
+              {attempts.length === 1 ? "Intento de pago" : `Intentos de pago (${attempts.length})`}
+            </h3>
+            <ul className="mt-2 flex flex-col gap-3">
+              {attempts.map((p, i) => (
+                <li key={p.id} className="rounded-xl border border-border p-4">
+                  <dl className="flex flex-col gap-2 text-base">
+                    <Row label={`Intento ${i + 1}`} value={PAYMENT_LABELS[p.status]} strong />
+                    <Row label="Monto" value={formatCop(p.amount_cop_minor)} />
+                    <Row label="Proveedor" value={p.provider === "simulated" ? "Simulador (pruebas)" : p.provider} />
+                    <Row label="Referencia" value={p.provider_reference} />
+                    {p.provider_transaction_id && (
+                      <Row label="Transacción" value={p.provider_transaction_id} />
+                    )}
+                    <Row label="Creado" value={formatDateTime(p.created_at)} />
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
-          <p className="text-base text-muted-foreground">Aún no hay información de pago.</p>
+          <p className="mt-3 text-base text-muted-foreground">Aún no hay información de pago.</p>
+        )}
+
+        {timeline.length > 0 && (
+          <>
+            <h3 className="mt-5 text-base font-semibold text-card-foreground">Historial del pago</h3>
+            <ol className="mt-2 flex flex-col gap-3 border-l-2 border-border pl-4">
+              {timeline.map((e) => {
+                const source = typeof e.payload?.source === "string" ? SOURCE_LABEL[e.payload.source] : undefined;
+                const method = typeof e.payload?.payment_method_type === "string" ? e.payload.payment_method_type : undefined;
+                return (
+                  <li key={e.id} className="text-base">
+                    <p className="text-card-foreground">
+                      {e.outcome ? OUTCOME_LABEL[e.outcome] : "Recibido, sin procesar"}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {formatDateTime(e.created_at)}
+                      {source && ` · ${source}`}
+                      {method && ` · ${method}`}
+                      {e.amount_cop_minor !== null && ` · ${formatCop(e.amount_cop_minor)}`}
+                    </p>
+                  </li>
+                );
+              })}
+            </ol>
+          </>
         )}
       </Section>
 

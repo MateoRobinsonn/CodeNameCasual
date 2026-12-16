@@ -85,3 +85,28 @@ test("a product can be added to the cart", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Carrito" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Continuar" })).toBeVisible();
 });
+
+test("payment webhook rejects unsigned events", async ({ request }) => {
+  const response = await request.post("/api/pagos/wompi", {
+    data: {
+      event: "transaction.updated",
+      data: { transaction: { id: "1", reference: "iyc_x", status: "APPROVED", amount_in_cents: 1, currency: "COP" } },
+      signature: { properties: ["transaction.id"], checksum: "00" },
+      timestamp: 1,
+    },
+  });
+  // 401 with Wompi configured (bad checksum), 503 without it (CI). Never 2xx.
+  expect([401, 503]).toContain(response.status());
+});
+
+test("reservation cron requires its secret", async ({ request }) => {
+  const response = await request.get("/api/cron/liberar-reservas", {
+    headers: { authorization: "Bearer wrong-secret" },
+  });
+  expect(response.status()).toBe(401);
+});
+
+test("simulated checkout without a signed link is a 404", async ({ page }) => {
+  const response = await page.goto("/pago-simulado?ref=iyc_x&amount=100&back=/&exp=99999999999999&sig=nope");
+  expect(response?.status()).toBe(404);
+});
