@@ -17,10 +17,8 @@ concurrency:
 
 jobs:
   checks:
-    # Pinned rather than ubuntu-latest: Playwright supports 24.04, and the
-    # 26.04 image ships an apt source (packages.microsoft.com) that returns
-    # 403, which breaks `playwright install --with-deps`. Move up once
-    # Playwright lists 26.04 as supported and the image is fixed.
+    # Pinned rather than ubuntu-latest so a runner image change can't break
+    # CI unannounced. 24.04 is an OS Playwright supports.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -44,6 +42,12 @@ jobs:
 
       - name: Database tests (migrations, RLS, checkout)
         run: npm run test:db
+
+      # The runner image preinstalls a packages.microsoft.com apt source that
+      # intermittently answers 403, and `--with-deps` runs apt-get update,
+      # which then fails the whole job. Nothing here installs from it.
+      - name: Remove unused Microsoft apt source
+        run: sudo grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
