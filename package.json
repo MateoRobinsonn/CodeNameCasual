@@ -12,7 +12,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:push": "supabase db push",
-    "db:seed": "supabase db query --linked --file supabase/seed.sql",
+    "db:seed": "supabase db query --remote --file supabase/seed.sql",
     "bootstrap-admin": "node --env-file=.env.local scripts/bootstrap-admin.ts",
     "seed:images": "node --env-file=.env.local scripts/upload-placeholder-images.ts",
     "test:db": "node tests/db/checkout.test.mjs && node tests/db/catalog.test.mjs && node tests/db/payments.test.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/payments/wompi-signature.test.mjs && node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/payments/payment-state.test.mjs",

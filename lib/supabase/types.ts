@@ -1,6 +1,6 @@
 // Hand-written to match supabase/migrations/0001_init.sql and 0003. Once the project
 // is linked, prefer regenerating this with:
-//   npx supabase gen types typescript --linked > lib/supabase/types.ts
+//   npx supabase gen types typescript --remote > lib/supabase/types.ts
 
 export type ProductStatus = "draft" | "published" | "archived";
 export type PaymentStatus =
