@@ -5,118 +5,119 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ProductImage } from "@/components/product-image";
 import { useCart } from "@/components/cart-provider";
-import { formatCop, productImageUrl } from "@/lib/utils";
+import { EmptyState, PageMain, card, pageTitle, primaryButton } from "@/components/ui";
+import { cn, formatCop, productImageUrl } from "@/lib/utils";
+
+const stepButton =
+  "inline-flex size-11 items-center justify-center rounded-full text-lg text-foreground hover:bg-secondary";
 
 export default function CartPage() {
-  const { items, subtotalCopMinor, updateQuantity, removeItem } = useCart();
+  const { items, itemCount, subtotalCopMinor, updateQuantity, removeItem } = useCart();
 
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
-        <h1 className="font-display text-4xl text-foreground sm:text-5xl">Carrito</h1>
+      <PageMain>
+        <h1 className={pageTitle}>Carrito</h1>
 
         {items.length === 0 ? (
-          <div className="mt-10 rounded-[1.25rem] bg-muted p-8 text-center">
-            <p className="text-sm text-muted-foreground">
-              Tu carrito está vacío.
-            </p>
-            <Link
-              href="/productos"
-              className="mt-4 inline-flex h-12 items-center rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          <div className="mt-8">
+            <EmptyState
+              title="Tu carrito está vacío"
+              action={
+                <Link href="/productos" className={primaryButton}>
+                  Ver catálogo
+                </Link>
+              }
             >
-              Ver catálogo
-            </Link>
+              Elige tu talla y color en el catálogo y agrégalos aquí.
+            </EmptyState>
           </div>
         ) : (
-          <div className="mt-10 flex flex-col gap-8">
-            <ul className="flex flex-col divide-y divide-border rounded-[1.25rem] border border-border bg-card">
+          <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start">
+            <ul className={cn(card, "divide-y divide-border lg:col-span-8")}>
               {items.map((item) => (
-                <li key={item.variantId} className="flex gap-4 p-4">
-                  <div className="relative h-28 w-[5.5rem] shrink-0 overflow-hidden rounded-xl bg-secondary">
+                <li key={item.variantId} className="flex gap-4 p-4 sm:p-5">
+                  <div className="relative aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-lg bg-secondary sm:w-24">
                     <ProductImage
-                      src={
-                        item.imagePath ? productImageUrl(item.imagePath) : null
-                      }
-                      alt={item.productName}
+                      src={item.imagePath ? productImageUrl(item.imagePath) : null}
+                      alt=""
                       fill
-                      sizes="80px"
+                      sizes="96px"
                       className="object-cover"
                     />
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between">
-                    <div>
-                      <p className="text-sm text-card-foreground">
-                        {item.productName}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {item.size} · {item.color}
-                      </p>
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <Link href={`/productos/${item.productSlug}`} className="text-base text-card-foreground underline-offset-4 hover:underline">
+                          {item.productName}
+                        </Link>
+                        <p className="text-sm text-muted-foreground">
+                          Talla {item.size}, {item.color}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-base font-medium text-card-foreground">
+                        {formatCop(item.priceCopMinor * item.quantity)}
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center rounded-full border border-border">
                         <button
                           type="button"
-                          onClick={() =>
-                            updateQuantity(item.variantId, item.quantity - 1)
-                          }
-                          className="h-10 w-10 rounded-full border border-border text-sm text-foreground hover:bg-secondary"
+                          onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
+                          className={stepButton}
                           aria-label="Reducir cantidad"
                         >
                           −
                         </button>
-                        <span className="w-6 text-center text-sm text-foreground">
-                          {item.quantity}
-                        </span>
+                        <span className="w-6 text-center text-base text-foreground">{item.quantity}</span>
                         <button
                           type="button"
-                          onClick={() =>
-                            updateQuantity(item.variantId, item.quantity + 1)
-                          }
-                          className="h-10 w-10 rounded-full border border-border text-sm text-foreground hover:bg-secondary"
+                          onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                          className={stepButton}
                           aria-label="Aumentar cantidad"
                         >
                           +
                         </button>
                       </div>
-                      <span className="text-sm font-medium text-card-foreground">
-                        {formatCop(item.priceCopMinor * item.quantity)}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.variantId)}
+                        className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        Quitar
+                      </button>
                     </div>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => removeItem(item.variantId)}
-                    className="-mr-2 -mt-2 self-start rounded-full px-3 py-2 text-sm text-muted-foreground hover:text-primary"
-                  >
-                    Quitar
-                  </button>
                 </li>
               ))}
             </ul>
 
-            <div className="flex flex-col gap-4 rounded-[1.25rem] border border-border bg-card p-5">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Subtotal</span>
-                <span className="font-medium text-card-foreground">
-                  {formatCop(subtotalCopMinor)}
+            <section aria-labelledby="resumen-title" className={cn(card, "flex flex-col gap-4 p-5 lg:sticky lg:top-24 lg:col-span-4")}>
+              <h2 id="resumen-title" className="text-lg font-medium text-card-foreground">
+                Resumen
+              </h2>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  Subtotal ({itemCount} {itemCount === 1 ? "producto" : "productos"})
                 </span>
+                <span className="font-medium text-card-foreground">{formatCop(subtotalCopMinor)}</span>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 El costo de envío se calcula en el siguiente paso.
               </p>
-              <Link
-                href="/finalizar-compra"
-                className="flex h-14 items-center justify-center rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground shadow-[0_14px_30px_-14px_var(--primary)] hover:opacity-90"
-              >
+              <Link href="/finalizar-compra" className={cn(primaryButton, "w-full")}>
                 Continuar
               </Link>
-            </div>
+              <p className="text-sm text-muted-foreground">
+                Enviamos en un paquete neutro, sin logos.
+              </p>
+            </section>
           </div>
         )}
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );

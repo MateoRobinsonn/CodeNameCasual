@@ -40,7 +40,10 @@ jobs:
       - name: Dependency audit (production, high+)
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Database tests (migrations, RLS, checkout)
+      - name: Unit tests (email templates and senders)
+        run: npm run test:unit
+
+      - name: Database tests (migrations, RLS, checkout, payments)
         run: npm run test:db
 
       # The runner image preinstalls a packages.microsoft.com apt source that

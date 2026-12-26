@@ -2,18 +2,29 @@
 
 import { useState } from "react";
 import Image, { type ImageProps } from "next/image";
+import { LingeriePlaceholder } from "@/components/demo/lingerie-placeholder";
+import type { Silhouette, Tone } from "@/lib/demo/silhouettes";
 
 type ProductImageProps = Omit<ImageProps, "src" | "onError" | "alt"> & {
   src?: string | null;
   alt: string;
+  /**
+   * Line-art garment to draw instead of the generic icon when there's no
+   * photo (e.g. the seed catalog before `npm run seed:images`).
+   */
+  fallback?: { silhouette: Silhouette; tone: Tone };
 };
 
-/** Falls back to a placeholder icon if there's no image, or the image 404s. */
-export function ProductImage({ src, alt, className, ...rest }: ProductImageProps) {
+/** Falls back to a placeholder if there's no image, or the image 404s. */
+export function ProductImage({ src, alt, className, fallback, ...rest }: ProductImageProps) {
   const [errored, setErrored] = useState(false);
 
   if (!src || errored) {
-    return <ImagePlaceholder className={className} />;
+    return fallback ? (
+      <LingeriePlaceholder silhouette={fallback.silhouette} tone={fallback.tone} className={className} />
+    ) : (
+      <ImagePlaceholder className={className} />
+    );
   }
 
   return (

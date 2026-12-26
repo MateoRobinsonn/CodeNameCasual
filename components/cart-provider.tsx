@@ -39,11 +39,20 @@ let cachedItems: CartItem[] = EMPTY_ITEMS;
 const listeners = new Set<() => void>();
 
 function readItems(): CartItem[] {
-  const raw = localStorage.getItem(STORAGE_KEY);
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    // storage blocked (sandboxed iframe, strict privacy settings)
+    raw = null;
+  }
   if (raw === cachedRaw) return cachedItems;
   cachedRaw = raw;
   try {
-    cachedItems = raw ? JSON.parse(raw) : EMPTY_ITEMS;
+    const parsed: unknown = raw ? JSON.parse(raw) : EMPTY_ITEMS;
+    // A corrupted or foreign value (e.g. "null" or an object) would crash
+    // every page that sums the cart, so treat it as an empty cart.
+    cachedItems = Array.isArray(parsed) ? (parsed as CartItem[]) : EMPTY_ITEMS;
   } catch {
     cachedItems = EMPTY_ITEMS;
   }

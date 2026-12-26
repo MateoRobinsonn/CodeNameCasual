@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { productImagePath, validateProductImage } from "@/lib/product-images";
+import { DETAILS_ERROR, parseProductDetails } from "@/lib/product-form";
 import type { ProductStatus } from "@/lib/supabase/types";
 import { slugify } from "@/lib/utils";
 import { PhotoPicker } from "@/components/admin/photo-picker";
+import { CategoryField, ProductDetailsFields } from "@/components/admin/product-details-fields";
 import {
   Field,
   Notice,
@@ -43,6 +45,11 @@ async function createProduct(formData: FormData) {
     );
   }
 
+  const details = parseProductDetails(formData);
+  if (!details.success) {
+    redirect(`/admin/productos/nuevo?error=${encodeURIComponent(DETAILS_ERROR)}`);
+  }
+
   if (!Number.isFinite(stock) || stock < 0) {
     redirect(
       `/admin/productos/nuevo?error=${encodeURIComponent(
@@ -65,7 +72,7 @@ async function createProduct(formData: FormData) {
   for (const slug of [baseSlug, `${baseSlug}-${randomUUID().slice(0, 4)}`]) {
     const { data, error } = await supabase
       .from("products")
-      .insert({ name, slug, category, description, status })
+      .insert({ name, slug, category, description, status, ...details.data })
       .select("id, slug")
       .single();
 
@@ -156,12 +163,11 @@ export default async function NewProductPage({
             <Field label="Nombre" hint="Así lo verán las clientas. Ejemplo: Conjunto encaje rosa.">
               <input name="name" required className={inputClass} />
             </Field>
-            <Field label="Categoría" hint="Ejemplo: Conjuntos, Bodies, Pijamas.">
-              <input name="category" required className={inputClass} />
-            </Field>
-            <Field label="Descripción (opcional)" hint="Tela, cómo queda, cómo lavarlo.">
+            <CategoryField />
+            <Field label="Descripción (opcional)" hint="Cómo es la prenda y cómo queda.">
               <textarea name="description" rows={4} className={textareaClass} />
             </Field>
+            <ProductDetailsFields />
             <Field label="¿Mostrar en la tienda?">
               <select name="status" defaultValue="published" className={inputClass}>
                 <option value="published">Sí, mostrarlo ya</option>

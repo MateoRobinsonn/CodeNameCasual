@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
-import { FloatingHearts } from "@/components/floating-hearts";
+import { Bodoni_Moda, Jost } from "next/font/google";
 import { CartProvider } from "@/components/cart-provider";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+// Self-hosted at build time by next/font (no request to Google from the
+// browser, so the CSP's font-src 'self' holds).
+const body = Jost({
+  variable: "--font-body",
   subsets: ["latin"],
 });
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
+const heading = Bodoni_Moda({
+  variable: "--font-heading",
   subsets: ["latin"],
+  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
@@ -22,15 +24,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // suppressHydrationWarning: browser extensions (e.g. LanguageTool adds
+    // data-lt-installed) write attributes onto <html> before React hydrates.
+    // It only silences attribute mismatches on this one element, not children.
     <html
       lang="es"
-      className={`${inter.variable} ${playfair.variable} h-full antialiased`}
+      className={`${body.variable} ${heading.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">
-        <noscript>
-          <style>{`.reveal { opacity: 1 !important; transform: none !important; }`}</style>
-        </noscript>
-        <FloatingHearts />
+      <body className="flex min-h-full flex-col">
         <CartProvider>{children}</CartProvider>
       </body>
     </html>

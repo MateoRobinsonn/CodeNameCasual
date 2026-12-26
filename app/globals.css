@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 /*
- * One warm, romantic palette — no system dark-mode flip. This is a
- * storefront brand identity (like most boutique ecommerce sites), not a
- * utility app, so it shouldn't swing between stark white and stark black
- * depending on the visitor's OS setting. Cream/white sections alternate
- * for rhythm instead.
+ * One warm palette, no system dark-mode flip: this is a storefront brand
+ * identity, not a utility app.
+ *
+ * --muted-foreground is a slightly deeper shade of the original #8a7b72 so
+ * secondary text meets WCAG AA (4.5:1) on both the page and secondary
+ * backgrounds; the hue is unchanged.
  */
 :root {
   --background: #fdfaf7;
@@ -17,7 +18,7 @@
   --secondary: #f7f0ec;
   --secondary-foreground: #2a2420;
   --muted: #f5ece7;
-  --muted-foreground: #8a7b72;
+  --muted-foreground: #75665e;
   --accent: #fbe9eb;
   --accent-foreground: #2a2420;
   --border: #ece0da;
@@ -43,99 +44,51 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 0.125rem);
   --radius-sm: calc(var(--radius) - 0.25rem);
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-playfair);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body), Arial, Helvetica, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* One visible focus style for every interactive element. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
-/* Decorative floating hearts — pure CSS, no JS, disabled under reduced motion. */
-@keyframes float-heart {
-  0% {
-    transform: translateY(0) rotate(-8deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: var(--heart-opacity, 0.12);
-  }
-  90% {
-    opacity: var(--heart-opacity, 0.12);
-  }
-  100% {
-    transform: translateY(-110vh) rotate(8deg);
-    opacity: 0;
-  }
-}
-
-.floating-heart {
-  position: absolute;
-  bottom: -10vh;
-  left: var(--heart-left);
-  width: var(--heart-size);
-  height: var(--heart-size);
-  color: var(--primary);
-  opacity: 0;
-  animation: float-heart var(--heart-duration) linear infinite;
-  animation-delay: var(--heart-delay);
-  will-change: transform, opacity;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .floating-heart {
-    animation: none;
+/* Horizontal chip rows scroll with the thumb but hide the scrollbar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
     display: none;
   }
 }
 
-/*
- * Scroll reveal — opacity/transform only (GPU-cheap, no layout thrash),
- * toggled by a single IntersectionObserver in components/reveal.tsx.
- * Content is visible by default so it never depends on JS running; the
- * "hide until revealed" state only applies once JS has confirmed support.
- */
-.reveal {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-}
-
-.reveal-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-
-/* One-shot entrance for above-the-fold content — pure CSS, runs on first
-   paint, no JS/observer needed (unlike .reveal, which is for below-the-fold
-   content that needs scroll position to decide when to animate). */
-@keyframes fade-up-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-up {
-  animation: fade-up-in 0.7s ease-out both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-up {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

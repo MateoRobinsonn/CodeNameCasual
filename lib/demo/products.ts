@@ -1,5 +1,18 @@
-export type DemoSilhouette = "bra" | "brief" | "bodysuit" | "robe";
-export type DemoTone = "blush" | "cream" | "sage" | "terracotta";
+import type { Silhouette, Tone } from "./silhouettes";
+
+/**
+ * Fallback showcase shown on the homepage ONLY when DEMO_MODE is on and the
+ * database returns no published products (CI, or a fresh project before
+ * `npm run db:seed`). These cards are not links and show no price, so they
+ * never look buyable. The real, purchasable sample catalog is
+ * supabase/seed.sql.
+ *
+ * Photos in public/demo/ are Pexels and Unsplash stock photos (free for
+ * commercial use, no attribution required; credits in docs/CREDITOS-FOTOS.md).
+ * The seed catalog has its own photos in supabase/seed-images/.
+ */
+export type DemoSilhouette = Silhouette;
+export type DemoTone = Tone;
 
 export type DemoProduct = {
   slug: string;

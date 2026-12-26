@@ -28,49 +28,64 @@ tests/e2e/            Playwright page-stability smoke tests
 ## Local setup
 
 1. `npm install`
-2. Copy `.env.example` to `.env.local` and fill in the Supabase and Wompi
-   values (see "Accounts and setup outside this repo" below).
-3. `npm run db:push` to apply migrations to your linked Supabase project
-   (or `npm run db:start` first if you're using the local Supabase stack).
-4. `npm run db:seed` to load sample products, then `npm run seed:images` for
-   their placeholder photos.
+2. Copy `.env.example` to `.env.local` and fill in the Supabase values and
+   `ORDER_LINK_SECRET`. Everything else is optional while developing.
+3. `npm run db:push` to apply migrations to your linked Supabase project.
+4. `npm run db:seed` loads 16 sample products (14 published, with sizes,
+   colours, stock, one last-unit variant and one sold-out size) plus **demo**
+   shipping rates, then `npm run seed:images` uploads their photos.
 5. `npm run bootstrap-admin` to create the single admin user.
-6. Sign in at `/admin/login` and set at least one shipping rate in `/admin/envios`;
-   checkout refuses orders when no rate applies.
-7. `npm run dev` and open http://localhost:3000. Admin panel at `/admin/login`.
+6. `npm run dev` and open http://localhost:3000. Admin panel at `/admin/login`.
 
-Without `.env.local` configured, the storefront still renders (catalog shows
-an empty state) but `/admin` will say Supabase isn't configured.
+With no Wompi keys, checkout uses the **simulated payment** page
+(`/pago-simulado`, "Modo de pruebas: no se cobra dinero") with Aprobar /
+Rechazar / Dejar pendiente buttons. It goes through the same processing as a
+real Wompi webhook, so the whole flow (stock commit, emails, admin) can be
+tried end to end. In `next dev` emails are printed to the terminal.
 
-## What's built vs. what's next
+**Connecting the real services** (Wompi in the seller's name, Resend,
+WhatsApp, Inter Rapidísimo, Vercel) is walked through step by step, in
+Spanish, in [docs/CONFIGURACION.md](./docs/CONFIGURACION.md).
 
-Built:
-- Catalog, product pages, persistent cart, admin product editor (steps 1–2).
-- Checkout at `/finalizar-compra`: short Colombian address form, shipping
-  shown before confirming. `create_order()` (migration 0003) recomputes
-  prices, stock and shipping in the database and holds the stock for 30
-  minutes. Concurrent checkouts for the last unit are serialized by row locks.
-- Buyer order page at `/pedido/<número>?t=<token>` (HMAC link, nothing
-  guessable).
-- Admin: orders list/detail (`/admin/pedidos`), guide number entry, manual
-  fulfillment steps (paid → preparing → shipped → delivered), shipping rates
-  (`/admin/envios`). Payment status and totals are read-only for the admin,
-  enforced in the database.
-- Notification plumbing with one-send-per-order deduplication. No email
-  provider is connected yet, so notifications stay "pending" (visible and
-  retryable on the admin order page).
+## What's built
 
-Next (needs outside accounts, see AGENTS.md):
-- Phase 2: Wompi sandbox checkout + verified webhook → mark paid,
-  `commit_order_inventory()`, seller "order paid" email.
-- Phase 3: email provider, WhatsApp number, policy text.
+- Catalog with category filter, search and sort; product pages with variant
+  availability, size guide, material/care and discreet-packaging note;
+  persistent cart.
+- Checkout at `/finalizar-compra`: `create_order()` recomputes prices, stock
+  and shipping in the database and holds stock for 30 minutes.
+- Payments (migration 0004): provider adapter (`lib/payments`) with Wompi
+  Web Checkout and a simulated provider. The Wompi webhook
+  (`/api/pagos/wompi`) and the buyer's return both go through
+  `apply_payment_event()`: idempotent per event, checks reference and amount,
+  commits stock exactly once, extends holds for pending PSE/Nequi, flags late
+  or duplicate payments for review, handles declines, voids and refunds.
+  Buyers can retry a declined payment with a new reference.
+- Buyer order page `/pedido/<número>?t=<token>` (HMAC link) with pay / retry
+  / pending / paid / expired states.
+- Admin: products (with photos, variants, featured, size guide), orders with
+  payment timeline and review banner, cancel unpaid orders, manual
+  fulfillment and Inter Rapidísimo guide entry, shipping rates.
+- Email (Resend or console): buyer confirmation, seller "paid order" alert
+  (no buyer address), buyer shipped email with guide number. Each is sent at
+  most once per order; failed or stuck ones can be retried from the admin.
+- Draft policy pages (privacy, terms, shipping/returns, payments) and FAQ,
+  marked for review by a Colombian advisor; WhatsApp "Escríbenos" buttons;
+  static CSP.
+- `/api/cron/liberar-reservas` (Vercel Cron, daily) closes expired orders.
+  Availability never depends on it: expired holds stop counting immediately.
+
+Before launch: see the checklist in docs/CONFIGURACION.md (real Wompi keys,
+legal review of the policies, real products and photos,
+`NEXT_PUBLIC_DEMO_MODE=false`, a small live purchase and refund).
 
 ## Tests
 
 | Command | What it checks |
 | --- | --- |
 | `npm run lint` / `npm run typecheck` | ESLint (Next rules) and TypeScript |
-| `npm run test:db` | All migrations + seed in PGlite (in-process Postgres, no Docker): checkout, stock holds, expiry, RLS and order guards |
+| `npm run test:unit` | Email templates (escaping, discretion), email provider selection and the send-once claim rules |
+| `npm run test:db` | All migrations + seed in PGlite (in-process Postgres, no Docker): checkout, stock holds, expiry, RLS, order guards, catalog/seed, payment events (approve, duplicate, mismatch, decline, pending, late approval, refund), Wompi signatures |
 | `npm run test:e2e` | Playwright page-stability smoke tests on a production build (port 3100), on an Android phone (Pixel 7) and a 1366px laptop: every buyer page loads, logs no browser errors and doesn't scroll sideways; plus 404s, admin access, security headers and add-to-cart |
 | `npm run check` | All of the above, in CI order |
 
@@ -79,8 +94,10 @@ read `.env.local` and run against your real catalog; in CI they run with no
 secrets (empty catalog). `E2E_BASE_URL=https://… npm run test:e2e` points them
 at an already deployed URL, such as a Vercel preview.
 
-`npm run seed:images` uploads soft placeholder photos for seeded
-`placeholder/…` image paths that are missing from Storage (dev only).
+`npm run seed:images` uploads the seed catalog's **sample** stock photos
+(`supabase/seed-images/`, stored under `seed/v2/…`) that are missing from
+Storage (dev only). They must be replaced by the seller's own photos before
+launch; credits are in [docs/CREDITOS-FOTOS.md](docs/CREDITOS-FOTOS.md).
 
 ## Development workflow
 
@@ -109,8 +126,8 @@ at an already deployed URL, such as a Vercel preview.
   as well as relying on the database RLS policies.
 - Uploaded photos are checked for type (JPG/PNG/WebP) and size (5 MB) and
   stored under server-generated paths (`lib/product-images.ts`).
-- Responses send baseline security headers (`next.config.ts`). A full script
-  Content-Security-Policy is a TODO once the Wompi checkout domains are final.
+- Responses send baseline security headers (`next.config.ts`). A static
+  Content-Security-Policy is set there too (see the comment for why not nonces).
 - Report vulnerabilities privately to the repository owner, not in a public
   issue.
 
